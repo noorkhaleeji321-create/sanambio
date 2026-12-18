@@ -250,7 +250,7 @@ export const SeoTab: React.FC = () => {
               dir="ltr"
               value={currentSeo.googleSiteVerification || ''}
               onChange={(e) => handleUpdateSeo({ googleSiteVerification: extractVerificationToken(e.target.value) })}
-              placeholder="مثال: pjRFwLdsmHRqegId-SltDphxrSWV27kLM_8lFnWmCy0"
+              placeholder="مثال: 8UW6k9fJy7ZHt6CN8m0Ug3S8TBp0rb9vugJX8pX5lNo"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-left bg-slate-50 focus:bg-white focus:border-blue-500"
             />
             <p className="text-[10px] text-slate-500 mt-1">

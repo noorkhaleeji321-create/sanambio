@@ -215,7 +215,7 @@ export const INITIAL_SETTINGS: StoreSettings = {
     metaTitle: 'دهن سنام الجمل Sanambio® الأصلي بالمغرب | علاج طبيعي لآلام المفاصل والظهر',
     metaDescription: 'دهن سنام الجمل Sanambio الأصلي 100% للتخلص من آلام المفاصل، الروماتيزم، خشونة الركبة، والظهر وعرق النسا (السياتيك). نتائج مضمونة وسريعة مع توصيل بالمجان والدفع بعد المعاينة.',
     keywords: 'دهن سنام الجمل الأصلي, علاج آلام المفاصل, علاج خشونة الركبة, دهن سنام الجمل المغرب, علاج عرق النسا, سياتيك, شحم سنام الجمل, مرهم المفاصل, Sanambio Maroc',
-    googleSiteVerification: 'pjRFwLdsmHRqegId-SltDphxrSWV27kLM_8lFnWmCy0',
+    googleSiteVerification: '8UW6k9fJy7ZHt6CN8m0Ug3S8TBp0rb9vugJX8pX5lNo',
     canonicalUrl: '',
     enableStructuredData: true
   }
