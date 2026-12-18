@@ -324,14 +324,6 @@ app.use((req, _res, next) => {
   next();
 });
 
-// URL Normalizer: If Vercel rewrote /api/(.*) to /api and stripped the /api prefix,
-// normalize it back to /api/... so all route handlers match reliably.
-app.use((req, _res, next) => {
-  if (req.url && !req.url.startsWith("/api") && !req.url.startsWith("/robots.txt") && !req.url.startsWith("/sitemap.xml")) {
-    req.url = "/api" + (req.url.startsWith("/") ? req.url : "/" + req.url);
-  }
-  next();
-});
 
   // ---------------------------------------------------
   // 1. PUBLIC STORE DATA (NO PII, NO ADMIN PIN, NO KEYS)
