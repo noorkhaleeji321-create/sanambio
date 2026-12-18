@@ -1,9 +1,9 @@
 import type { Customer, CustomerReview, Order, OrderStatus, PaymentMethod, ProductOffer, Coupon, StoreSettings } from '../types/store';
 import {
   supabase,
+  mapSupabaseToOrder,
   fetchOrdersFromSupabase,
   insertOrderToSupabase,
-  updateOrderStatusInSupabase,
   deleteOrderFromSupabase,
   insertReviewToSupabase,
   deleteReviewFromSupabase,
@@ -230,9 +230,11 @@ export async function apiSubmitPublicOrder(orderData: {
   }
 
   // Fallback directly to Supabase if serverless endpoint is unavailable
+  const generatedId = `SNB-${Math.floor(1000 + Math.random() * 9000)}`;
+  const generatedTracking = `MA-EXP-${Math.floor(1000 + Math.random() * 9000)}`;
   const fallbackOrder: Order = {
-    id: `ORD-${Math.floor(100000 + Math.random() * 900000)}`,
-    orderNumber: `ORD-${Math.floor(100000 + Math.random() * 900000)}`,
+    id: generatedId,
+    orderNumber: generatedId,
     customerName: orderData.customerName,
     phone: orderData.phone,
     city: orderData.city,
@@ -246,9 +248,9 @@ export async function apiSubmitPublicOrder(orderData: {
     notes: orderData.notes || '',
     couponCode: orderData.couponCode || '',
     createdAt: new Date().toISOString(),
+    trackingCode: generatedTracking,
     paymentMethod: orderData.paymentMethod
   };
-  fallbackOrder.orderNumber = fallbackOrder.id;
   const saved = await insertOrderToSupabase(fallbackOrder);
   if (saved) return { order: fallbackOrder };
   return { error: 'تعذر تسجيل الطلب حالياً، يرجى المحاولة مرة أخرى أو التواصل عبر الواتساب.' };
@@ -477,11 +479,52 @@ export async function apiAdminUpdateOrder(
     } catch {}
   }
 
-  if (updates.status) {
-    const ok = await updateOrderStatusInSupabase(orderId, updates.status, updates.trackingCode);
-    return ok ? {} : { error: 'فشل تحديث الطلب' };
+  try {
+    const { data: existing, error: fetchErr } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('id', orderId)
+      .maybeSingle();
+    if (fetchErr || !existing) {
+      return { error: 'الطلب غير موجود' };
+    }
+
+    const prevCustomer = existing.customer || {};
+    const nextCustomer = {
+      ...prevCustomer,
+      fullName: updates.customerName !== undefined ? updates.customerName.trim() : prevCustomer.fullName,
+      name: updates.customerName !== undefined ? updates.customerName.trim() : prevCustomer.name,
+      phone: updates.phone !== undefined ? updates.phone.trim() : prevCustomer.phone,
+      city: updates.city !== undefined ? updates.city.trim() : prevCustomer.city,
+      address: updates.address !== undefined ? updates.address.trim() : prevCustomer.address,
+      notes: updates.notes !== undefined ? updates.notes.trim() : prevCustomer.notes
+    };
+
+    const updatePayload: any = {
+      customer: nextCustomer,
+      updated_at: new Date().toISOString()
+    };
+    if (updates.status !== undefined) updatePayload.status = updates.status;
+    if (updates.trackingCode !== undefined) updatePayload.status_note = String(updates.trackingCode).trim();
+    if (updates.totalAmount !== undefined) updatePayload.total = Number(updates.totalAmount);
+    if (updates.paymentMethod !== undefined) {
+      updatePayload.payment_method = updates.paymentMethod === 'BANK_TRANSFER' ? 'bank_transfer' : 'cod';
+    }
+
+    const { data: updated, error } = await supabase
+      .from('orders')
+      .update(updatePayload)
+      .eq('id', orderId)
+      .select()
+      .single();
+
+    if (error || !updated) {
+      return { error: error?.message || 'فشل تحديث الطلب' };
+    }
+    return { order: mapSupabaseToOrder(updated) };
+  } catch {
+    return { error: 'فشل تحديث الطلب' };
   }
-  return {};
 }
 
 export async function apiAdminDeleteOrder(token: string, orderId: string): Promise<boolean> {
