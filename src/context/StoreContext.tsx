@@ -186,10 +186,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const adminTokenRef = useRef<string | null>(adminToken);
   adminTokenRef.current = adminToken;
 
-  // Clean up legacy insecure keys from localStorage on mount
+  // Clean up legacy insecure keys and old cached settings/offers from localStorage on mount so fresh images load immediately
   useEffect(() => {
     try {
       localStorage.removeItem('sanambio_cached_coupons');
+      localStorage.removeItem('sanambio_cached_settings');
+      localStorage.removeItem('sanambio_cached_offers');
+      localStorage.removeItem('sanambio_cached_reviews');
     } catch {}
   }, []);
 
