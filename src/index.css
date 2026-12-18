@@ -81,7 +81,7 @@
   flex-shrink: 0 !important;
   align-items: center !important;
   white-space: nowrap !important;
-  animation: continuous-marquee-scroll-rtl-motion 30s linear infinite !important;
+  animation: continuous-marquee-scroll-rtl-motion 75s linear infinite !important;
   will-change: transform;
 }
 
