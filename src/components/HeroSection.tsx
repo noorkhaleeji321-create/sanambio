@@ -20,6 +20,7 @@ export const HeroSection: React.FC = () => {
   const countdownHours = Math.max(1, settings.heroCountdownHours || 4);
   const [timeLeft, setTimeLeft] = useState({ hours: countdownHours, minutes: 28, seconds: 12 });
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
 
   useEffect(() => {
     setTimeLeft((prev) => ({ ...prev, hours: countdownHours }));
@@ -33,31 +34,51 @@ export const HeroSection: React.FC = () => {
         ? [settings.media.heroProductImage]
         : [];
 
-  const gallery = Array.from(
+  const allUrls = Array.from(
     new Set(
-      rawGallery
+      [
+        ...rawGallery,
+        ...(settings.media?.heroProductImage ? [settings.media.heroProductImage] : [])
+      ]
         .map((url) => formatImageUrl(url, ''))
         .filter((url): url is string => Boolean(url && url.trim()))
     )
   );
 
+  // Exclude only URLs that actually failed to load; keep original list if all fail
+  const filtered = allUrls.filter((u) => !failedUrls.includes(u));
+  const gallery = rawGallery.length > 0
+    ? Array.from(
+        new Set(
+          rawGallery
+            .map((url) => formatImageUrl(url, ''))
+            .filter((url): url is string => Boolean(url && url.trim() && !failedUrls.includes(url)))
+        )
+      )
+    : filtered;
+  const activeGallery = gallery.length > 0 ? gallery : filtered;
+
   // Keep slide index within bounds when live gallery updates
   useEffect(() => {
-    if (gallery.length > 0 && currentImageIndex >= gallery.length) {
+    if (activeGallery.length > 0 && currentImageIndex >= activeGallery.length) {
       setCurrentImageIndex(0);
     }
-  }, [gallery.length, currentImageIndex]);
+  }, [activeGallery.length, currentImageIndex]);
 
   // Auto-slide gallery timer
   useEffect(() => {
-    if (!settings.media?.autoSlideGallery || gallery.length <= 1) return;
+    if (!settings.media?.autoSlideGallery || activeGallery.length <= 1) return;
 
     const slideInterval = setInterval(() => {
-      setCurrentImageIndex((prev) => (prev + 1) % gallery.length);
+      setCurrentImageIndex((prev) => (prev + 1) % activeGallery.length);
     }, settings.media?.gallerySpeed || 3500);
 
     return () => clearInterval(slideInterval);
-  }, [gallery.length, settings.media?.autoSlideGallery, settings.media?.gallerySpeed]);
+  }, [activeGallery.length, settings.media?.autoSlideGallery, settings.media?.gallerySpeed]);
+
+  const handleImageError = (url: string) => {
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  };
 
   // Flash sale countdown timer
   useEffect(() => {
@@ -74,17 +95,19 @@ export const HeroSection: React.FC = () => {
   }, [settings.enableCountdown, countdownHours]);
 
   const nextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % gallery.length);
+    if (activeGallery.length <= 1) return;
+    setCurrentImageIndex((prev) => (prev + 1) % activeGallery.length);
   };
 
   const prevImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + gallery.length) % gallery.length);
+    if (activeGallery.length <= 1) return;
+    setCurrentImageIndex((prev) => (prev - 1 + activeGallery.length) % activeGallery.length);
   };
 
   const bestOffer = offers.find((o) => o.popular) || offers[0];
   const socialProof = settings.heroSocialProofText || '+14,800 زبون راضٍ بالمغرب';
   const guaranteeDays = settings.guaranteeDays || 30;
-  const safeIndex = gallery.length > 0 ? currentImageIndex % gallery.length : 0;
+  const safeIndex = activeGallery.length > 0 ? currentImageIndex % activeGallery.length : 0;
 
   return (
     <section className="relative px-3.5 sm:px-6 lg:px-8 pt-4 pb-10 bg-gradient-to-b from-[#FAF7F0] via-white to-[#FDFBF7]">
@@ -131,10 +154,10 @@ export const HeroSection: React.FC = () => {
                   <span>{socialProof}</span>
                 </div>
 
-                <div className="relative rounded-3xl overflow-hidden shadow-xl border-3 border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 p-1.5 group aspect-square flex items-center justify-center">
-                  {gallery.length > 0 ? (
-                    <div className="relative w-full h-full rounded-2xl overflow-hidden bg-amber-50">
-                      {gallery.map((img, idx) => (
+                <div className="relative block w-full aspect-square rounded-3xl overflow-hidden shadow-xl border-[3px] border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 group">
+                  <div className="absolute inset-1.5 rounded-2xl overflow-hidden bg-amber-50">
+                    {activeGallery.length > 0 ? (
+                      activeGallery.map((img, idx) => (
                         <img
                           key={img}
                           src={img}
@@ -143,25 +166,26 @@ export const HeroSection: React.FC = () => {
                           fetchPriority={idx === 0 ? 'high' : 'auto'}
                           loading="eager"
                           decoding="async"
+                          onError={() => handleImageError(img)}
                           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
                             idx === safeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
                           }`}
                         />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="w-full h-full rounded-2xl bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
-                      <Sparkles className="w-8 h-8 text-amber-400" />
-                    </div>
-                  )}
+                      ))
+                    ) : (
+                      <div className="absolute inset-0 bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
+                        <Sparkles className="w-8 h-8 text-amber-500" />
+                      </div>
+                    )}
+                  </div>
 
-                  {gallery.length > 1 && (
+                  {activeGallery.length > 1 && (
                     <>
                       <button
                         type="button"
                         onClick={prevImage}
                         aria-label="الصورة السابقة"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                       >
                         <ChevronRight className="w-5 h-5" />
                       </button>
@@ -170,13 +194,13 @@ export const HeroSection: React.FC = () => {
                         type="button"
                         onClick={nextImage}
                         aria-label="الصورة التالية"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                       >
                         <ChevronLeft className="w-5 h-5" />
                       </button>
 
-                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/40 px-2.5 py-1 rounded-full backdrop-blur-xs">
-                        {gallery.map((_, idx) => (
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/45 px-2.5 py-1 rounded-full backdrop-blur-xs">
+                        {activeGallery.map((_, idx) => (
                           <button
                             type="button"
                             key={idx}
@@ -191,9 +215,9 @@ export const HeroSection: React.FC = () => {
                   )}
                 </div>
 
-                {gallery.length > 1 && (
+                {activeGallery.length > 1 && (
                   <div className="flex justify-center gap-2 mt-3 overflow-x-auto pb-1">
-                    {gallery.map((img, idx) => (
+                    {activeGallery.map((img, idx) => (
                       <button
                         type="button"
                         key={img}
@@ -207,7 +231,8 @@ export const HeroSection: React.FC = () => {
                           alt="صورة مصغرة"
                           loading="eager"
                           decoding="async"
-                          className="w-full h-full object-cover bg-white"
+                          onError={() => handleImageError(img)}
+                          className="w-full h-full object-cover bg-amber-50"
                         />
                       </button>
                     ))}
@@ -321,10 +346,10 @@ export const HeroSection: React.FC = () => {
                 <span>{socialProof}</span>
               </div>
 
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 p-2 group aspect-square flex items-center justify-center">
-                {gallery.length > 0 ? (
-                  <div className="relative w-full h-full rounded-2xl overflow-hidden bg-amber-50">
-                    {gallery.map((img, idx) => (
+              <div className="relative block w-full aspect-square rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 group">
+                <div className="absolute inset-2 rounded-2xl overflow-hidden bg-amber-50">
+                  {activeGallery.length > 0 ? (
+                    activeGallery.map((img, idx) => (
                       <img
                         key={img}
                         src={img}
@@ -333,25 +358,26 @@ export const HeroSection: React.FC = () => {
                         fetchPriority={idx === 0 ? 'high' : 'auto'}
                         loading="eager"
                         decoding="async"
+                        onError={() => handleImageError(img)}
                         className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
                           idx === safeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
                         }`}
                       />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="w-full h-full rounded-2xl bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
-                    <Sparkles className="w-10 h-10 text-amber-400" />
-                  </div>
-                )}
+                    ))
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
+                      <Sparkles className="w-10 h-10 text-amber-500" />
+                    </div>
+                  )}
+                </div>
 
-                {gallery.length > 1 && (
+                {activeGallery.length > 1 && (
                   <>
                     <button
                       type="button"
                       onClick={prevImage}
                       aria-label="الصورة السابقة"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                     >
                       <ChevronRight className="w-6 h-6" />
                     </button>
@@ -360,13 +386,13 @@ export const HeroSection: React.FC = () => {
                       type="button"
                       onClick={nextImage}
                       aria-label="الصورة التالية"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                     >
                       <ChevronLeft className="w-6 h-6" />
                     </button>
 
                     <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/50 px-3 py-1.5 rounded-full backdrop-blur-xs">
-                      {gallery.map((_, idx) => (
+                      {activeGallery.map((_, idx) => (
                         <button
                           type="button"
                           key={idx}
@@ -381,9 +407,9 @@ export const HeroSection: React.FC = () => {
                 )}
               </div>
 
-              {gallery.length > 1 && (
+              {activeGallery.length > 1 && (
                 <div className="flex justify-center gap-2.5 mt-4 overflow-x-auto pb-1">
-                  {gallery.map((img, idx) => (
+                  {activeGallery.map((img, idx) => (
                     <button
                       type="button"
                       key={img}
@@ -399,7 +425,8 @@ export const HeroSection: React.FC = () => {
                         alt="صورة مصغرة"
                         loading="eager"
                         decoding="async"
-                        className="w-full h-full object-cover bg-white"
+                        onError={() => handleImageError(img)}
+                        className="w-full h-full object-cover bg-amber-50"
                       />
                     </button>
                   ))}
