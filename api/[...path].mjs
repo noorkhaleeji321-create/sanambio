@@ -1,10 +1,6 @@
-import type { IncomingMessage, ServerResponse } from 'http';
-import { app } from '../apiApp';
+import { app } from './_app.mjs';
 
-export default function handler(
-  req: IncomingMessage & { query?: Record<string, string | string[]> },
-  res: ServerResponse
-) {
+export default function handler(req, res) {
   let url = req.url || '/';
 
   if (!url.startsWith('/api/')) {
@@ -24,5 +20,5 @@ export default function handler(
     req.url = url;
   }
 
-  return (app as any)(req, res);
+  return app(req, res);
 }

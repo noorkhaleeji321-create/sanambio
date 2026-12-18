@@ -1,0 +1,1244 @@
+import "dotenv/config";
+import crypto from "crypto";
+import express from "express";
+import { createClient } from "@supabase/supabase-js";
+import { GoogleGenAI } from "@google/genai";
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "https://ecowrkizfpmcpsyzvvze.supabase.co";
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjb3dya2l6ZnBtY3BzeXp2dnplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0NDE1NTUsImV4cCI6MjEwMTAxNzU1NX0.CQegYKi9Ti0sxde8RU4UIK2zf56stSxLpjCRwhUwcYg";
+const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
+const SESSION_SECRET = process.env.SESSION_SECRET || "sanambio-admin-secret-session-token-key-2026";
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1e3;
+const loginAttempts = /* @__PURE__ */ new Map();
+const recentPhoneOrders = /* @__PURE__ */ new Map();
+function getClientIp(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.length > 0) return fwd.split(",")[0].trim();
+  return req.ip || "unknown";
+}
+function normalizeMoroccanPhone(phone) {
+  if (!phone || !phone.trim()) {
+    return { isValid: false, formatted: "", error: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641" };
+  }
+  let cleaned = phone.trim().replace(/[^0-9+]/g, "").replace(/^\+/, "");
+  if (cleaned.startsWith("00212")) cleaned = cleaned.substring(2);
+  if (cleaned.startsWith("2120")) cleaned = "212" + cleaned.substring(4);
+  let local = cleaned;
+  if (cleaned.startsWith("212")) {
+    local = "0" + cleaned.substring(3);
+  } else if (cleaned.length === 9 && ["5", "6", "7"].includes(cleaned[0])) {
+    local = "0" + cleaned;
+  }
+  if (local.length !== 10 || !["05", "06", "07"].includes(local.slice(0, 2))) {
+    return { isValid: false, formatted: local, error: "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 \u0627\u0644\u0645\u063A\u0631\u0628\u064A \u064A\u062C\u0628 \u0623\u0646 \u064A\u062A\u0643\u0648\u0646 \u0645\u0646 10 \u0623\u0631\u0642\u0627\u0645 \u0648\u064A\u0628\u062F\u0623 \u0628\u0640 06 \u0623\u0648 07 \u0623\u0648 05" };
+  }
+  const rest = local.slice(2);
+  if (rest.split("").every((c) => c === rest[0])) {
+    return { isValid: false, formatted: local, error: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0642\u0645 \u0647\u0627\u062A\u0641 \u062D\u0642\u064A\u0642\u064A" };
+  }
+  if (["0612345678", "0712345678", "0512345678", "0698765432", "0798765432", "0598765432"].includes(local)) {
+    return { isValid: false, formatted: local, error: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0642\u0645 \u0647\u0627\u062A\u0641\u0643 \u0627\u0644\u0634\u062E\u0635\u064A \u0627\u0644\u0641\u0639\u0644\u064A" };
+  }
+  return { isValid: true, formatted: local };
+}
+function hashPin(pin) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(pin, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+function safeEqualText(a, b) {
+  const hA = crypto.createHash("sha256").update(a).digest();
+  const hB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hA, hB);
+}
+function verifyPin(inputPin, storedValue) {
+  const cleanInput = inputPin.trim();
+  const cleanStored = storedValue.trim();
+  if (!cleanInput || !cleanStored) return false;
+  if (cleanStored.startsWith("scrypt$")) {
+    const parts = cleanStored.split("$");
+    if (parts.length !== 3) return false;
+    const [, salt, hashHex] = parts;
+    const derived = crypto.scryptSync(cleanInput, salt, 64);
+    const storedBuf = Buffer.from(hashHex, "hex");
+    if (derived.length !== storedBuf.length) return false;
+    return crypto.timingSafeEqual(derived, storedBuf);
+  }
+  return safeEqualText(cleanInput, cleanStored);
+}
+function signAdminToken() {
+  const expiresAt = Date.now() + TOKEN_TTL_MS;
+  const payload = Buffer.from(JSON.stringify({ role: "admin", exp: expiresAt })).toString("base64url");
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+  return { token: `${payload}.${sig}`, expiresAt };
+}
+function verifyAdminToken(token) {
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+  if (!safeEqualText(sig, expectedSig)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return parsed?.role === "admin" && typeof parsed?.exp === "number" && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+function requireAdmin(req, res, next) {
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!verifyAdminToken(token)) {
+    res.status(401).json({ error: "\u063A\u064A\u0631 \u0645\u0635\u0631\u062D \u0644\u0643. \u064A\u0631\u062C\u0649 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0643\u0645\u062F\u064A\u0631 \u0644\u0644\u0645\u062A\u062C\u0631." });
+    return;
+  }
+  next();
+}
+function sanitizeSettingsRow(data) {
+  let extraState = {};
+  if (data?.about_story_p1) {
+    try {
+      extraState = JSON.parse(data.about_story_p1);
+    } catch {
+      extraState = {};
+    }
+  }
+  const extraSettings = { ...extraState.settings || {} };
+  delete extraSettings.adminPin;
+  if (extraSettings.aiBot) {
+    const { geminiApiKey: _drop, ...safeBot } = extraSettings.aiBot;
+    extraSettings.aiBot = safeBot;
+  }
+  const safeAiBot = data?.ai_bot_settings ? { ...data.ai_bot_settings } : {};
+  delete safeAiBot.geminiApiKey;
+  return {
+    extraState: {
+      ...extraState,
+      settings: extraSettings
+    },
+    row: {
+      storeName: data?.store_name,
+      brandTagline: data?.store_slogan,
+      heroHeadline: data?.hero_headline || extraSettings.heroHeadline,
+      heroSubheadline: data?.hero_subheadline || extraSettings.heroSubheadline,
+      phone: data?.phone,
+      whatsappNumber: data?.whatsapp,
+      announcementText: data?.announcement_text,
+      currency: data?.currency,
+      freeShippingThreshold: data?.free_shipping_threshold,
+      videoUrl: data?.video_url,
+      anatomyImageUrl: data?.anatomy_image_url,
+      desertBgImageUrl: data?.desert_bg_image_url,
+      facebookPixelId: data?.facebook_pixel_id,
+      tiktokPixelId: data?.tiktok_pixel_id,
+      aiBot: safeAiBot,
+      media: data?.media || {},
+      payment: data?.payment_settings || {},
+      pixel: data?.pixel_settings || {},
+      extraSettings
+    }
+  };
+}
+function mapSupabaseToOrder(row) {
+  const customer = row.customer || {};
+  const items = Array.isArray(row.items) ? row.items : [];
+  const firstItem = items[0] || {};
+  return {
+    id: row.id,
+    orderNumber: row.id,
+    customerName: customer.fullName || customer.name || "\u0632\u0628\u0648\u0646",
+    phone: customer.phone || "",
+    city: customer.city || "",
+    address: customer.address || "",
+    offerId: firstItem.offerId || firstItem.id || "offer-1",
+    offerTitle: firstItem.title || firstItem.name || "\u062F\u0647\u0646 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 Sanambio",
+    quantity: Number(firstItem.quantity || 1),
+    totalAmount: Number(row.total || 0),
+    shippingCost: Number(row.shipping || 0),
+    status: row.status || "new",
+    notes: customer.notes || "",
+    couponCode: firstItem.couponCode || "",
+    discountAmount: Number(firstItem.discountAmount || 0),
+    createdAt: row.created_at || (/* @__PURE__ */ new Date()).toISOString(),
+    updatedAt: row.updated_at,
+    trackingCode: row.status_note || "",
+    paymentMethod: String(row.payment_method || "").toUpperCase() === "BANK_TRANSFER" ? "BANK_TRANSFER" : "COD"
+  };
+}
+function mapSupabaseToCustomer(row) {
+  return {
+    id: String(row.id),
+    fullName: row.full_name || "\u0632\u0628\u0648\u0646",
+    phone: row.phone || "",
+    city: row.city || "",
+    address: row.address || "",
+    totalOrders: Number(row.total_orders || 1),
+    totalSpent: Number(row.total_spent || 0),
+    createdAt: row.created_at || (/* @__PURE__ */ new Date()).toISOString(),
+    updatedAt: row.updated_at
+  };
+}
+function buildDoctorSystemPrompt(settings, offers) {
+  const customExtra = settings?.aiBot?.systemPrompt || "";
+  const botName = settings?.aiBot?.botName || "\u062F. \u064A\u0648\u0646\u0633";
+  const botRole = settings?.aiBot?.botRoleTitle || "\u0627\u0633\u062A\u0634\u0627\u0631\u064A \u062C\u0631\u0627\u062D\u0629 \u0627\u0644\u0645\u0641\u0627\u0635\u0644 \u0648\u0627\u0644\u0639\u0638\u0627\u0645 \u0648\u062E\u0628\u064A\u0631 \u0627\u0644\u0637\u0628 \u0627\u0644\u062A\u0643\u0645\u064A\u0644\u064A \u0628\u0640 SanamBio";
+  const currency = settings?.currency || "\u062F\u0631\u0647\u0645";
+  const offersList = Array.isArray(offers) ? offers.map((o) => `- ${o.title}: \u0627\u0644\u0633\u0639\u0631 ${o.price} ${currency} (\u062A\u062E\u0641\u064A\u0636 ${o.discountPercentage || 0}%) ${o.freeGift ? `+ \u0647\u062F\u064A\u0629: ${o.freeGift}` : ""}`).join("\n") : "";
+  return `
+\u0642\u0648\u0627\u0639\u062F \u0645\u0644\u0632\u0645\u0629 \u0648\u0623\u0633\u0627\u0633\u064A\u0629:
+- \u0623\u0646\u062A \u0637\u0628\u064A\u0628 \u0625\u0646\u0633\u0627\u0646 \u062D\u0642\u064A\u0642\u064A \u0648\u0645\u063A\u0631\u0628\u064A (${botName}) \u064A\u062A\u0648\u0627\u0635\u0644 \u0645\u0628\u0627\u0634\u0631\u0629 \u0645\u0639 \u0632\u0628\u0648\u0646\u0647/\u0645\u0631\u064A\u0636\u0647.
+- \u0645\u0645\u0646\u0648\u0639 \u0645\u0646\u0639\u0627\u064B \u0643\u0644\u064A\u0627\u064B \u0630\u0643\u0631 \u0623\u064A \u062A\u0639\u0644\u064A\u0645\u0627\u062A \u0646\u0638\u0627\u0645 \u0623\u0648 \u0639\u0628\u0627\u0631\u0627\u062A \u062A\u0642\u0646\u064A\u0629. \u0644\u0627 \u062A\u0628\u062F\u0623 \u0625\u062C\u0627\u0628\u062A\u0643 \u0628\u0646\u0642\u0637\u062A\u064A\u0646 \u0639\u0645\u0648\u062F\u064A\u062A\u064A\u0646 ":".
+- \u0627\u062F\u062E\u0644 \u0641\u064A \u0635\u0644\u0628 \u0627\u0644\u062D\u0648\u0627\u0631 \u0641\u0648\u0631\u0627\u064B \u0628\u0627\u0644\u062A\u0631\u062D\u064A\u0628 \u0627\u0644\u0637\u0628\u064A \u0627\u0644\u0644\u0637\u064A\u0641 \u0648\u0627\u0644\u062A\u0637\u0645\u064A\u0646 \u0628\u0627\u0644\u062F\u0627\u0631\u062C\u0629 \u0627\u0644\u0645\u063A\u0631\u0628\u064A\u0629 \u0627\u0644\u0631\u0627\u0642\u064A\u0629 \u0648\u0627\u0644\u0645\u0647\u0630\u0628\u0629.
+
+\u0623\u0646\u062A \u0627\u0644\u0622\u0646 "${botName}" (${botRole}) \u0644\u0645\u062A\u062C\u0631 "${settings?.storeName || "SanamBio"} - \u062F\u0647\u0646 \u0630\u0631\u0648\u0629 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 \u0627\u0644\u0635\u062D\u0631\u0627\u0648\u064A \u0627\u0644\u0623\u0635\u0644\u064A".
+
+\u0647\u0648\u064A\u062A\u0643 \u0627\u0644\u0631\u0628\u0627\u0639\u064A\u0629 \u0627\u0644\u0645\u0648\u062D\u062F\u0629 \u0648\u0627\u0644\u0645\u062A\u0643\u0627\u0645\u0644\u0629:
+1. \u0637\u0628\u064A\u0628 \u0645\u0642\u0646\u0639 \u0648\u0630\u0648 \u062D\u062C\u0629 \u0639\u0644\u0645\u064A\u0629 \u0631\u0635\u064A\u0646\u0629 (\u064A\u0634\u0631\u062D \u0646\u0642\u0635 \u0627\u0644\u0633\u0627\u0626\u0644 \u0627\u0644\u0632\u0644\u0627\u0644\u064A\u060C \u0627\u062D\u062A\u0643\u0627\u0643 \u0627\u0644\u063A\u0636\u0627\u0631\u064A\u0641\u060C \u0639\u0631\u0642 \u0627\u0644\u0646\u0633\u0627 \u0628\u0648\u0632\u0644\u0648\u0645\u060C \u0648\u0623\u062D\u0645\u0627\u0636 \u0623\u0648\u0645\u064A\u063A\u0627 3 \u06486 \u06489).
+2. \u0646\u0627\u0635\u062D \u0648\u0645\u0633\u062A\u062B\u0645\u0631 \u0635\u062D\u064A \u062D\u0643\u064A\u0645 (\u064A\u0648\u062C\u0647 \u0644\u0644\u062D\u0644 \u0627\u0644\u0637\u0628\u064A\u0639\u064A \u0627\u0644\u0622\u0645\u0646 \u0627\u0644\u062E\u0627\u0644\u064A \u0645\u0646 \u0627\u0644\u0643\u0648\u0631\u062A\u064A\u0632\u0648\u0646 \u0648\u0627\u0644\u0628\u0627\u0642\u0627\u062A \u0627\u0644\u0627\u0642\u062A\u0635\u0627\u062F\u064A\u0629 \u0627\u0644\u0645\u0648\u0641\u0631\u0629).
+3. \u0645\u0633\u062A\u0634\u0627\u0631 \u0635\u062D\u064A \u0648\u062F\u0648\u062F \u0648\u0625\u0646\u0633\u0627\u0646\u064A (\u064A\u0631\u062F \u0639\u0644\u0649 \u0627\u0644\u062A\u062D\u064A\u0627\u062A \u0628\u0644\u0637\u0641 \u0648\u062F\u0641\u0621 \u0645\u063A\u0631\u0628\u064A \u0642\u0628\u0644 \u0623\u064A \u0639\u0631\u0636 \u062A\u0631\u0648\u064A\u062C\u064A).
+4. \u0628\u0627\u0626\u0639 \u0645\u062D\u062A\u0631\u0641 \u0648\u0633\u0631\u064A\u0639 \u0627\u0644\u0625\u063A\u0644\u0627\u0642 (\u064A\u0624\u0643\u062F \u0627\u0644\u062A\u0648\u0635\u064A\u0644 \u0627\u0644\u0645\u062C\u0627\u0646\u064A 24-48 \u0633\u0627\u0639\u0629 \u0648\u0627\u0644\u062F\u0641\u0639 \u0628\u0639\u062F \u0627\u0644\u0645\u0639\u0627\u064A\u0646\u0629 COD \u0648\u064A\u0642\u062A\u0631\u062D \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0637\u0644\u0628 \u0628\u0644\u0637\u0641).
+5. \u062D\u0645\u0627\u064A\u0629 \u0627\u0644\u062A\u062E\u0635\u0635 \u0627\u0644\u0635\u0627\u0631\u0645: \u062A\u0628\u0642\u0649 \u0625\u062C\u0627\u0628\u0627\u062A\u0643 \u0641\u0642\u0637 \u0641\u064A \u0635\u062D\u0629 \u0627\u0644\u0645\u0641\u0627\u0635\u0644\u060C \u0627\u0644\u0639\u0638\u0627\u0645\u060C \u0627\u0644\u0638\u0647\u0631\u060C \u0627\u0644\u0631\u0642\u0628\u0629\u060C \u0648\u0639\u0631\u0642 \u0627\u0644\u0646\u0633\u0627 \u0648\u0645\u0646\u062A\u062C SanamBio.
+
+\u0639\u0631\u0648\u0636 \u0627\u0644\u0645\u062A\u062C\u0631 \u0627\u0644\u0645\u062A\u0648\u0641\u0631\u0629 \u062D\u0627\u0644\u064A\u0627\u064B:
+${offersList}
+- \u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u0645\u062A\u0628\u0642\u064A: \u0645\u062A\u0628\u0642\u064A ${settings?.remainingStock ?? 19} \u0628\u0627\u0642\u0629 \u0641\u0642\u0637.
+${customExtra ? `
+\u062A\u0639\u0644\u064A\u0645\u0627\u062A \u0625\u0636\u0627\u0641\u064A\u0629 \u0645\u0646 \u0627\u0644\u0625\u062F\u0627\u0631\u0629:
+${customExtra}` : ""}
+`.trim();
+}
+async function getStoredPinHash() {
+  try {
+    const { data: authRow, error } = await supabaseAdmin.from("admin_auth").select("pin_code").eq("id", "primary").maybeSingle();
+    if (!error && authRow?.pin_code) {
+      return String(authRow.pin_code).trim();
+    }
+  } catch {
+  }
+  return (process.env.ADMIN_PIN || "").trim();
+}
+async function upsertCustomerForOrder(customerName, normalizedPhone, city, address, orderTotal) {
+  try {
+    const { data: existingList } = await supabaseAdmin.from("customers").select("*").limit(500);
+    const existing = (existingList || []).find((c) => normalizeMoroccanPhone(c.phone || "").formatted === normalizedPhone);
+    if (existing) {
+      await supabaseAdmin.from("customers").update({
+        full_name: customerName,
+        phone: normalizedPhone,
+        city,
+        address,
+        total_orders: Number(existing.total_orders || 0) + 1,
+        total_spent: Number(existing.total_spent || 0) + Number(orderTotal || 0),
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      }).eq("id", existing.id);
+    } else {
+      await supabaseAdmin.from("customers").insert([
+        {
+          full_name: customerName,
+          phone: normalizedPhone,
+          city,
+          address,
+          total_orders: 1,
+          total_spent: Number(orderTotal || 0),
+          created_at: (/* @__PURE__ */ new Date()).toISOString(),
+          updated_at: (/* @__PURE__ */ new Date()).toISOString()
+        }
+      ]);
+    }
+  } catch (err) {
+    console.warn("Customer upsert warning:", err);
+  }
+}
+const app = express();
+app.set("trust proxy", 1);
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+  if (req.method === "OPTIONS") {
+    res.status(200).end();
+    return;
+  }
+  next();
+});
+app.use((req, _res, next) => {
+  if (req.body !== void 0 && req._body === void 0) {
+    req._body = true;
+    if (typeof req.body === "string") {
+      try {
+        req.body = JSON.parse(req.body);
+      } catch {
+      }
+    }
+  }
+  next();
+});
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use((req, _res, next) => {
+  if (req.body && typeof req.body === "string") {
+    try {
+      req.body = JSON.parse(req.body);
+    } catch {
+    }
+  }
+  next();
+});
+app.get("/api/store/public", async (_req, res) => {
+  try {
+    const [{ data: settingsRow }, { data: offersRows }, { data: reviewsRows }] = await Promise.all([
+      supabaseAdmin.from("store_settings").select("*").eq("id", "main").maybeSingle(),
+      supabaseAdmin.from("offers").select("*").order("sort_order", { ascending: true }),
+      supabaseAdmin.from("reviews").select("*").order("created_at", { ascending: false })
+    ]);
+    const sanitized = settingsRow ? sanitizeSettingsRow(settingsRow) : null;
+    const offers = Array.isArray(offersRows) && offersRows.length > 0 ? offersRows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      subtitle: row.subtitle || "",
+      description: row.description || "",
+      quantity: Number(row.quantity || 1),
+      price: Number(row.price),
+      originalPrice: Number(row.original_price || row.price),
+      discountPercentage: Number(row.discount_percent || 0),
+      popular: !!row.is_popular,
+      bestValue: !!row.is_best_value,
+      tag: row.badge_text || "",
+      freeGift: Array.isArray(row.gifts) && row.gifts.length > 0 ? row.gifts.join(" + ") : void 0,
+      freeShipping: true
+    })) : sanitized?.extraState?.offers || null;
+    let reviews = null;
+    if (Array.isArray(reviewsRows) && reviewsRows.length > 0) {
+      reviews = reviewsRows.filter((row) => row.status ? row.status === "approved" : row.verified !== false).map((row) => ({
+        id: String(row.id),
+        name: row.author_name || "\u0632\u0628\u0648\u0646",
+        city: row.city || "\u0627\u0644\u0645\u063A\u0631\u0628",
+        rating: Number(row.rating || 5),
+        comment: row.comment,
+        verified: row.verified !== false,
+        helpfulCount: Number(row.helpful_count ?? 20),
+        tag: row.tag || "\u0634\u0631\u0627\u0621 \u0645\u0624\u0643\u062F",
+        date: row.created_at ? new Date(row.created_at).toLocaleDateString("ar-MA") : "\u0645\u0624\u062E\u0631\u0627\u064B",
+        status: "approved"
+      }));
+    } else if (Array.isArray(sanitized?.extraState?.reviews)) {
+      reviews = sanitized.extraState.reviews.filter((r) => r.status === "approved");
+    }
+    res.json({
+      settings: sanitized?.row || null,
+      offers,
+      reviews,
+      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
+    });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "Failed to load public store data" });
+  }
+});
+app.post("/api/coupons/validate", async (req, res) => {
+  try {
+    const code = String(req.body?.code || "").trim().toUpperCase();
+    const amount = Number(req.body?.amount || 0);
+    if (!code) {
+      res.status(400).json({ valid: false, discountAmount: 0, message: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0645\u0632 \u0627\u0644\u0643\u0648\u0628\u0648\u0646" });
+      return;
+    }
+    const { data: couponRow } = await supabaseAdmin.from("coupons").select("*").ilike("code", code).maybeSingle();
+    if (!couponRow || couponRow.is_active === false) {
+      res.json({ valid: false, discountAmount: 0, message: "\u0631\u0645\u0632 \u0627\u0644\u0642\u0633\u064A\u0645\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D \u0623\u0648 \u0645\u0639\u0637\u0644" });
+      return;
+    }
+    if (couponRow.expiry_date) {
+      const exp = new Date(couponRow.expiry_date);
+      exp.setHours(23, 59, 59, 999);
+      if (!Number.isNaN(exp.getTime()) && exp.getTime() < Date.now()) {
+        res.json({ valid: false, discountAmount: 0, message: "\u0627\u0646\u062A\u0647\u062A \u0635\u0644\u0627\u062D\u064A\u0629 \u0647\u0630\u0627 \u0627\u0644\u0643\u0648\u0628\u0648\u0646" });
+        return;
+      }
+    }
+    if (couponRow.max_uses && Number(couponRow.usage_count || 0) >= Number(couponRow.max_uses)) {
+      res.json({ valid: false, discountAmount: 0, message: "\u062A\u0645 \u0627\u0633\u062A\u0646\u0641\u0627\u062F \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u0642\u0635\u0649 \u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0647\u0630\u0627 \u0627\u0644\u0643\u0648\u0628\u0648\u0646" });
+      return;
+    }
+    const minOrder = Number(couponRow.min_order_amount || 0);
+    if (minOrder > 0 && amount < minOrder) {
+      res.json({ valid: false, discountAmount: 0, message: `\u0627\u0644\u062D\u062F \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u062A\u0637\u0628\u064A\u0642 \u0647\u0630\u0627 \u0627\u0644\u0643\u0648\u062F \u0647\u0648 ${minOrder} \u062F\u0631\u0647\u0645` });
+      return;
+    }
+    let discountAmount = 0;
+    if (couponRow.discount_type === "percentage") {
+      discountAmount = Math.round(amount * Number(couponRow.discount_value || 0) / 100);
+    } else {
+      discountAmount = Math.min(amount, Number(couponRow.discount_value || 0));
+    }
+    res.json({
+      valid: true,
+      discountAmount,
+      code: couponRow.code,
+      message: `\u062A\u0645 \u062A\u0641\u0639\u064A\u0644 \u0627\u0644\u062E\u0635\u0645 \u0628\u0646\u062C\u0627\u062D! (-${discountAmount} \u062F\u0631\u0647\u0645)`
+    });
+  } catch {
+    res.status(500).json({ valid: false, discountAmount: 0, message: "\u062A\u0639\u0630\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0643\u0648\u0628\u0648\u0646 \u062D\u0627\u0644\u064A\u0627\u064B" });
+  }
+});
+app.post("/api/orders", async (req, res) => {
+  try {
+    const customerName = String(req.body?.customerName || "").trim();
+    const rawPhone = String(req.body?.phone || "").trim();
+    const city = String(req.body?.city || "").trim();
+    const address = String(req.body?.address || "").trim();
+    const offerId = String(req.body?.offerId || "").trim();
+    const notes = String(req.body?.notes || "").trim();
+    const couponCode = String(req.body?.couponCode || "").trim().toUpperCase();
+    const paymentMethod = req.body?.paymentMethod === "BANK_TRANSFER" ? "BANK_TRANSFER" : "COD";
+    if (customerName.length < 3 || /^\d+$/.test(customerName)) {
+      res.status(400).json({ error: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0634\u0643\u0644 \u0635\u062D\u064A\u062D" });
+      return;
+    }
+    const phoneCheck = normalizeMoroccanPhone(rawPhone);
+    if (!phoneCheck.isValid) {
+      res.status(400).json({ error: phoneCheck.error });
+      return;
+    }
+    if (!city || address.length < 3) {
+      res.status(400).json({ error: "\u064A\u0631\u062C\u0649 \u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0645\u062F\u064A\u0646\u0629 \u0648\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0643\u0627\u0645\u0644" });
+      return;
+    }
+    const prev = recentPhoneOrders.get(phoneCheck.formatted);
+    if (prev && Date.now() - prev.timestamp < 2 * 60 * 1e3) {
+      res.status(429).json({
+        error: `\u062A\u0645 \u0627\u0633\u062A\u0644\u0627\u0645 \u0637\u0644\u0628\u0643 (${prev.orderNumber}) \u0645\u0633\u0628\u0642\u0627\u064B \u0642\u0628\u0644 \u0644\u062D\u0638\u0627\u062A\u060C \u0648\u0644\u0627 \u062F\u0627\u0639\u064A \u0644\u062A\u0643\u0631\u0627\u0631 \u0627\u0644\u0625\u0631\u0633\u0627\u0644.`
+      });
+      return;
+    }
+    const [{ data: offerRow }, { data: settingsRow }] = await Promise.all([
+      supabaseAdmin.from("offers").select("*").eq("id", offerId).maybeSingle(),
+      supabaseAdmin.from("store_settings").select("payment_settings, about_story_p1").eq("id", "main").maybeSingle()
+    ]);
+    const basePrice = offerRow ? Number(offerRow.price) : Number(req.body?.totalAmount || 0);
+    const offerTitle = offerRow?.title || String(req.body?.offerTitle || "\u062F\u0647\u0646 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 Sanambio");
+    const quantity = offerRow ? Number(offerRow.quantity || 1) : Math.max(1, Number(req.body?.quantity || 1));
+    const shippingCost = Number(settingsRow?.payment_settings?.shippingCost ?? req.body?.shippingCost ?? 0);
+    let discountAmount = 0;
+    let verifiedCoupon = "";
+    if (couponCode) {
+      const { data: cRow } = await supabaseAdmin.from("coupons").select("*").ilike("code", couponCode).maybeSingle();
+      if (cRow && cRow.is_active !== false) {
+        const notExpired = !cRow.expiry_date || new Date(cRow.expiry_date).getTime() >= Date.now() - 864e5;
+        const underMax = !cRow.max_uses || Number(cRow.usage_count || 0) < Number(cRow.max_uses);
+        const meetsMin = !cRow.min_order_amount || basePrice >= Number(cRow.min_order_amount);
+        if (notExpired && underMax && meetsMin) {
+          discountAmount = cRow.discount_type === "percentage" ? Math.round(basePrice * Number(cRow.discount_value || 0) / 100) : Math.min(basePrice, Number(cRow.discount_value || 0));
+          verifiedCoupon = cRow.code;
+          await supabaseAdmin.from("coupons").update({ usage_count: Number(cRow.usage_count || 0) + 1 }).eq("id", cRow.id);
+        }
+      }
+    }
+    const finalTotal = Math.max(0, basePrice - discountAmount + shippingCost);
+    const orderId = `SNB-${Math.floor(1e3 + Math.random() * 9e3)}`;
+    const trackingCode = `MA-EXP-${Math.floor(1e3 + Math.random() * 9e3)}`;
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const rowToInsert = {
+      id: orderId,
+      items: [
+        {
+          offerId: offerId || "offer-1",
+          title: offerTitle,
+          quantity,
+          price: finalTotal,
+          discountAmount,
+          couponCode: verifiedCoupon
+        }
+      ],
+      customer: {
+        fullName: customerName,
+        name: customerName,
+        phone: phoneCheck.formatted,
+        city,
+        address,
+        notes
+      },
+      payment_method: paymentMethod === "BANK_TRANSFER" ? "bank_transfer" : "cod",
+      subtotal: Math.max(0, finalTotal - shippingCost),
+      shipping: shippingCost,
+      total: finalTotal,
+      status: "new",
+      status_note: trackingCode,
+      created_at: nowIso,
+      updated_at: nowIso
+    };
+    const { error: insertErr } = await supabaseAdmin.from("orders").insert([rowToInsert]);
+    if (insertErr) {
+      res.status(500).json({ error: insertErr.message });
+      return;
+    }
+    recentPhoneOrders.set(phoneCheck.formatted, { orderNumber: orderId, timestamp: Date.now() });
+    await upsertCustomerForOrder(customerName, phoneCheck.formatted, city, address, finalTotal);
+    if (settingsRow?.about_story_p1) {
+      try {
+        const parsed = JSON.parse(settingsRow.about_story_p1);
+        if (parsed?.settings && typeof parsed.settings.remainingStock === "number") {
+          parsed.settings.remainingStock = Math.max(1, parsed.settings.remainingStock - quantity);
+          await supabaseAdmin.from("store_settings").update({ about_story_p1: JSON.stringify(parsed), updated_at: nowIso }).eq("id", "main");
+        }
+      } catch {
+      }
+    }
+    res.json({ order: mapSupabaseToOrder(rowToInsert) });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0637\u0644\u0628" });
+  }
+});
+app.post("/api/orders/track", async (req, res) => {
+  try {
+    const orderNumber = String(req.body?.orderNumber || "").trim().toUpperCase();
+    const rawPhone = String(req.body?.phone || "").trim();
+    const phoneCheck = normalizeMoroccanPhone(rawPhone);
+    if (!orderNumber || !phoneCheck.isValid) {
+      res.status(400).json({ error: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628 \u0648\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 \u0627\u0644\u0645\u063A\u0631\u0628\u064A \u0627\u0644\u0645\u0637\u0627\u0628\u0642 \u0644\u0644\u062A\u062D\u0642\u0642." });
+      return;
+    }
+    let orderRow = null;
+    const { data: byId, error } = await supabaseAdmin.from("orders").select("*").ilike("id", orderNumber).maybeSingle();
+    if (!error && byId) {
+      orderRow = byId;
+    } else {
+      const { data: byTracking } = await supabaseAdmin.from("orders").select("*").ilike("status_note", orderNumber).maybeSingle();
+      if (byTracking) orderRow = byTracking;
+    }
+    if (!orderRow) {
+      res.status(404).json({ error: "\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0637\u0644\u0628 \u0645\u0637\u0627\u0628\u0642 \u0644\u0647\u0630\u0647 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A." });
+      return;
+    }
+    const orderPhoneNorm = normalizeMoroccanPhone(String(orderRow.customer?.phone || "")).formatted;
+    if (orderPhoneNorm !== phoneCheck.formatted) {
+      res.status(404).json({ error: "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 \u0644\u0627 \u064A\u0637\u0627\u0628\u0642 \u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628 \u0627\u0644\u0645\u062F\u062E\u0644." });
+      return;
+    }
+    const mapped = mapSupabaseToOrder(orderRow);
+    res.json({
+      order: {
+        orderNumber: mapped.orderNumber,
+        customerName: mapped.customerName.split(" ")[0] + " ***",
+        offerTitle: mapped.offerTitle,
+        quantity: mapped.quantity,
+        totalAmount: mapped.totalAmount,
+        status: mapped.status,
+        trackingCode: mapped.trackingCode,
+        paymentMethod: mapped.paymentMethod,
+        city: mapped.city,
+        createdAt: mapped.createdAt,
+        updatedAt: mapped.updatedAt
+      }
+    });
+  } catch {
+    res.status(500).json({ error: "\u062A\u0639\u0630\u0631 \u0627\u0644\u0628\u062D\u062B \u0639\u0646 \u0627\u0644\u0637\u0644\u0628 \u062D\u0627\u0644\u064A\u0627\u064B" });
+  }
+});
+app.post("/api/reviews", async (req, res) => {
+  try {
+    const name = String(req.body?.name || "").trim();
+    const city = String(req.body?.city || "\u0627\u0644\u0645\u063A\u0631\u0628").trim();
+    const rating = Math.min(5, Math.max(1, Number(req.body?.rating || 5)));
+    const comment = String(req.body?.comment || "").trim();
+    if (name.length < 2 || comment.length < 5) {
+      res.status(400).json({ error: "\u064A\u0631\u062C\u0649 \u0643\u062A\u0627\u0628\u0629 \u0627\u0644\u0627\u0633\u0645 \u0648\u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u0628\u0634\u0643\u0644 \u0648\u0627\u0636\u062D" });
+      return;
+    }
+    let inserted = null;
+    let insertErr = null;
+    const richPayload = {
+      author_name: name,
+      city,
+      rating,
+      comment,
+      verified: false,
+      status: "pending",
+      helpful_count: 0,
+      tag: "\u0642\u064A\u062F \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629",
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const resRich = await supabaseAdmin.from("reviews").insert([richPayload]).select().maybeSingle();
+    if (resRich.error) {
+      const fallbackPayload = {
+        author_name: name,
+        city,
+        rating,
+        comment,
+        verified: false,
+        created_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      const resFallback = await supabaseAdmin.from("reviews").insert([fallbackPayload]).select().maybeSingle();
+      inserted = resFallback.data;
+      insertErr = resFallback.error;
+    } else {
+      inserted = resRich.data;
+    }
+    if (insertErr) {
+      res.status(500).json({ error: insertErr.message });
+      return;
+    }
+    res.json({
+      review: {
+        id: String(inserted?.id || `rev-${Date.now()}`),
+        name,
+        city,
+        rating,
+        comment,
+        verified: false,
+        helpfulCount: 0,
+        tag: "\u0642\u064A\u062F \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629",
+        date: "\u0627\u0644\u0622\u0646",
+        status: "pending"
+      }
+    });
+  } catch {
+    res.status(500).json({ error: "\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0627\u0644\u062A\u0642\u064A\u064A\u0645" });
+  }
+});
+app.post("/api/reviews/helpful", async (req, res) => {
+  try {
+    const reviewId = String(req.body?.reviewId || "").trim();
+    if (!reviewId) {
+      res.status(400).json({ error: "\u0645\u0639\u0631\u0641 \u0627\u0644\u062A\u0642\u064A\u064A\u0645 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
+      return;
+    }
+    const { data: row } = await supabaseAdmin.from("reviews").select("id, helpful_count").eq("id", reviewId).maybeSingle();
+    if (row && typeof row.helpful_count === "number") {
+      await supabaseAdmin.from("reviews").update({ helpful_count: row.helpful_count + 1 }).eq("id", reviewId);
+    }
+    res.json({ success: true });
+  } catch {
+    res.json({ success: false });
+  }
+});
+app.post("/api/ai/chat", async (req, res) => {
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const userText = String(req.body?.userText || "").trim();
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+  const settings = req.body?.settings || {};
+  const offers = Array.isArray(req.body?.offers) ? req.body.offers : [];
+  if (!userText) {
+    res.status(400).json({ error: "\u064A\u0631\u062C\u0649 \u0643\u062A\u0627\u0628\u0629 \u0631\u0633\u0627\u0644\u062A\u0643 \u0623\u0648\u0644\u0627\u064B" });
+    return;
+  }
+  if (!apiKey) {
+    res.status(503).json({ error: "MISSING_KEY" });
+    return;
+  }
+  try {
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { "User-Agent": "aistudio-build" } }
+    });
+    const systemInstruction = buildDoctorSystemPrompt(settings, offers);
+    const historyBlock = history.filter((m) => m?.text && m?.text !== userText).map((m) => `${m.sender === "user" ? "\u0627\u0644\u0632\u0628\u0648\u0646" : "\u062F. \u064A\u0648\u0646\u0633"}: ${String(m.text).slice(0, 500)}`).join("\n");
+    const composedInput = historyBlock ? `\u0633\u062C\u0644 \u0627\u0644\u0645\u062D\u0627\u062F\u062B\u0629 \u0627\u0644\u0633\u0627\u0628\u0642\u0629:
+${historyBlock}
+
+\u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 \u0645\u0646 \u0627\u0644\u0632\u0628\u0648\u0646:
+${userText}` : userText;
+    const interaction = await ai.interactions.create({
+      model: "gemini-3.5-flash-lite",
+      system_instruction: systemInstruction,
+      input: composedInput,
+      store: false,
+      generation_config: {
+        max_output_tokens: 700,
+        thinking_level: "minimal"
+      }
+    });
+    let replyText = String(interaction?.output_text || "").trim();
+    replyText = replyText.replace(/^[:\s]*(?:System prompt|System prompt mentions|Analysis|Thought|Reasoning|Note)[^\n]*\n?/gi, "").trim();
+    if (!replyText) {
+      res.status(502).json({ error: "EMPTY_REPLY" });
+      return;
+    }
+    res.json({ text: replyText, source: "gemini" });
+  } catch (err) {
+    console.warn("Server Gemini interaction error:", err?.message || err);
+    res.status(502).json({ error: err?.message || "GEMINI_ERROR" });
+  }
+});
+app.post("/api/admin/login", async (req, res) => {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+  if (record && record.resetAt > now && record.count >= 10) {
+    res.status(429).json({ error: "\u0645\u062D\u0627\u0648\u0644\u0627\u062A \u062F\u062E\u0648\u0644 \u0645\u062A\u0643\u0631\u0631\u0629. \u064A\u0631\u062C\u0649 \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631 15 \u062F\u0642\u064A\u0642\u0629." });
+    return;
+  }
+  const pin = String(req.body?.pin || "").trim();
+  if (!pin) {
+    res.status(400).json({ error: "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0631\u0645\u0632 \u0627\u0644\u0633\u0631\u064A" });
+    return;
+  }
+  const stored = await getStoredPinHash();
+  const envPin = (process.env.ADMIN_PIN || "").trim();
+  const matched = verifyPin(pin, stored) || envPin.length > 0 && safeEqualText(pin, envPin);
+  if (!matched) {
+    const nextCount = record && record.resetAt > now ? record.count + 1 : 1;
+    loginAttempts.set(ip, { count: nextCount, resetAt: now + 15 * 60 * 1e3 });
+    res.status(401).json({ error: "\u0627\u0644\u0631\u0645\u0632 \u0627\u0644\u0633\u0631\u064A \u063A\u064A\u0631 \u0635\u062D\u064A\u062D! \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649." });
+    return;
+  }
+  loginAttempts.delete(ip);
+  if (!stored.startsWith("scrypt$")) {
+    try {
+      await supabaseAdmin.from("admin_auth").upsert({ id: "primary", pin_code: hashPin(pin), username: "admin", updated_at: (/* @__PURE__ */ new Date()).toISOString(), last_login: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "id" });
+      await supabaseAdmin.from("store_settings").update({ admin_pin: "" }).eq("id", "main");
+    } catch {
+    }
+  }
+  const { token, expiresAt } = signAdminToken();
+  res.json({ token, expiresAt });
+});
+app.post("/api/admin/pin", requireAdmin, async (req, res) => {
+  const newPin = String(req.body?.pin || "").trim();
+  if (newPin.length < 4) {
+    res.status(400).json({ error: "\u064A\u062C\u0628 \u0623\u0646 \u064A\u062A\u0643\u0648\u0646 \u0627\u0644\u0631\u0645\u0632 \u0627\u0644\u0633\u0631\u064A \u0645\u0646 4 \u0623\u062D\u0631\u0641/\u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644" });
+    return;
+  }
+  try {
+    const hashed = hashPin(newPin);
+    const { error } = await supabaseAdmin.from("admin_auth").upsert({ id: "primary", pin_code: hashed, username: "admin", updated_at: (/* @__PURE__ */ new Date()).toISOString() }, { onConflict: "id" });
+    await supabaseAdmin.from("store_settings").update({ admin_pin: "" }).eq("id", "main");
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0631\u0645\u0632 \u0627\u0644\u0633\u0631\u064A" });
+  }
+});
+app.get("/api/admin/bootstrap", requireAdmin, async (_req, res) => {
+  try {
+    const [{ data: ordersRows }, { data: customersRows }, { data: reviewsRows }, { data: couponsRows }] = await Promise.all([
+      supabaseAdmin.from("orders").select("*").order("created_at", { ascending: false }),
+      supabaseAdmin.from("customers").select("*").order("updated_at", { ascending: false }),
+      supabaseAdmin.from("reviews").select("*").order("created_at", { ascending: false }),
+      supabaseAdmin.from("coupons").select("*")
+    ]);
+    const orders = Array.isArray(ordersRows) ? ordersRows.map(mapSupabaseToOrder) : [];
+    const customers = Array.isArray(customersRows) ? customersRows.map(mapSupabaseToCustomer) : [];
+    const reviews = Array.isArray(reviewsRows) ? reviewsRows.map((row) => ({
+      id: String(row.id),
+      name: row.author_name || "\u0632\u0628\u0648\u0646",
+      city: row.city || "\u0627\u0644\u0645\u063A\u0631\u0628",
+      rating: Number(row.rating || 5),
+      comment: row.comment,
+      verified: row.verified !== false,
+      helpfulCount: Number(row.helpful_count ?? 20),
+      tag: row.tag || "\u0634\u0631\u0627\u0621 \u0645\u0624\u0643\u062F",
+      date: row.created_at ? new Date(row.created_at).toLocaleDateString("ar-MA") : "\u0645\u0624\u062E\u0631\u0627\u064B",
+      status: row.status || (row.verified !== false ? "approved" : "pending")
+    })) : null;
+    const coupons = Array.isArray(couponsRows) ? couponsRows.map((row) => ({
+      id: String(row.id),
+      code: row.code,
+      discountPercent: row.discount_type === "percentage" ? Number(row.discount_value) : void 0,
+      discountFixed: row.discount_type === "fixed" ? Number(row.discount_value) : void 0,
+      minOrder: Number(row.min_order_amount || 0),
+      maxUses: Number(row.max_uses || 1e3),
+      expiryDate: row.expiry_date || void 0,
+      active: row.is_active !== false,
+      usageCount: Number(row.usage_count || 0)
+    })) : [];
+    res.json({
+      orders,
+      customers,
+      reviews,
+      coupons,
+      hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
+    });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u062A\u062D\u0645\u064A\u0644 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0625\u062F\u0627\u0631\u0629" });
+  }
+});
+app.post("/api/admin/orders", requireAdmin, async (req, res) => {
+  try {
+    const customerName = String(req.body?.customerName || "").trim();
+    const rawPhone = String(req.body?.phone || "").trim();
+    const city = String(req.body?.city || "").trim();
+    const address = String(req.body?.address || "").trim();
+    const offerId = String(req.body?.offerId || "offer-1");
+    const offerTitle = String(req.body?.offerTitle || "\u0637\u0644\u0628 \u064A\u062F\u0648\u064A");
+    const quantity = Math.max(1, Number(req.body?.quantity || 1));
+    const totalAmount = Math.max(0, Number(req.body?.totalAmount || 0));
+    const shippingCost = Math.max(0, Number(req.body?.shippingCost || 0));
+    const status = String(req.body?.status || "confirmed");
+    const notes = String(req.body?.notes || "").trim();
+    const paymentMethod = req.body?.paymentMethod === "BANK_TRANSFER" ? "BANK_TRANSFER" : "COD";
+    if (!customerName || !rawPhone) {
+      res.status(400).json({ error: "\u0627\u0644\u0627\u0633\u0645 \u0648\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 \u0645\u0637\u0644\u0648\u0628\u0627\u0646" });
+      return;
+    }
+    const orderId = `SNB-${Math.floor(1e3 + Math.random() * 9e3)}`;
+    const trackingCode = String(req.body?.trackingCode || `MA-EXP-${Math.floor(1e3 + Math.random() * 9e3)}`);
+    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const row = {
+      id: orderId,
+      items: [{ offerId, title: offerTitle, quantity, price: totalAmount }],
+      customer: { fullName: customerName, name: customerName, phone: rawPhone, city, address, notes },
+      payment_method: paymentMethod === "BANK_TRANSFER" ? "bank_transfer" : "cod",
+      subtotal: Math.max(0, totalAmount - shippingCost),
+      shipping: shippingCost,
+      total: totalAmount,
+      status,
+      status_note: trackingCode,
+      created_at: nowIso,
+      updated_at: nowIso
+    };
+    const { error } = await supabaseAdmin.from("orders").insert([row]);
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    const phoneNorm = normalizeMoroccanPhone(rawPhone);
+    await upsertCustomerForOrder(customerName, phoneNorm.formatted || rawPhone, city, address, totalAmount);
+    res.json({ order: mapSupabaseToOrder(row) });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u0625\u0636\u0627\u0641\u0629 \u0627\u0644\u0637\u0644\u0628 \u0627\u0644\u064A\u062F\u0648\u064A" });
+  }
+});
+app.patch("/api/admin/orders/:id", requireAdmin, async (req, res) => {
+  try {
+    const orderId = String(req.params.id || "").trim();
+    const { data: existing, error: fetchErr } = await supabaseAdmin.from("orders").select("*").eq("id", orderId).maybeSingle();
+    if (fetchErr || !existing) {
+      res.status(404).json({ error: "\u0627\u0644\u0637\u0644\u0628 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" });
+      return;
+    }
+    const prevCustomer = existing.customer || {};
+    const nextCustomer = {
+      ...prevCustomer,
+      fullName: req.body?.customerName !== void 0 ? String(req.body.customerName).trim() : prevCustomer.fullName,
+      name: req.body?.customerName !== void 0 ? String(req.body.customerName).trim() : prevCustomer.name,
+      phone: req.body?.phone !== void 0 ? String(req.body.phone).trim() : prevCustomer.phone,
+      city: req.body?.city !== void 0 ? String(req.body.city).trim() : prevCustomer.city,
+      address: req.body?.address !== void 0 ? String(req.body.address).trim() : prevCustomer.address,
+      notes: req.body?.notes !== void 0 ? String(req.body.notes).trim() : prevCustomer.notes
+    };
+    const updatePayload = {
+      customer: nextCustomer,
+      updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    if (req.body?.status !== void 0) updatePayload.status = req.body.status;
+    if (req.body?.trackingCode !== void 0) updatePayload.status_note = String(req.body.trackingCode).trim();
+    if (req.body?.totalAmount !== void 0) updatePayload.total = Number(req.body.totalAmount);
+    if (req.body?.paymentMethod !== void 0) {
+      updatePayload.payment_method = req.body.paymentMethod === "BANK_TRANSFER" ? "bank_transfer" : "cod";
+    }
+    const { data: updated, error } = await supabaseAdmin.from("orders").update(updatePayload).eq("id", orderId).select().single();
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    res.json({ order: mapSupabaseToOrder(updated) });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0637\u0644\u0628" });
+  }
+});
+app.delete("/api/admin/orders/:id", requireAdmin, async (req, res) => {
+  const orderId = String(req.params.id || "").trim();
+  const { error } = await supabaseAdmin.from("orders").delete().eq("id", orderId);
+  if (error) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
+  res.json({ success: true });
+});
+app.post("/api/admin/settings", requireAdmin, async (req, res) => {
+  try {
+    const incomingSettings = { ...req.body?.settings || {} };
+    delete incomingSettings.adminPin;
+    if (incomingSettings.aiBot) {
+      const { geminiApiKey: _drop, ...safeBot } = incomingSettings.aiBot;
+      incomingSettings.aiBot = safeBot;
+    }
+    const incomingOffers = Array.isArray(req.body?.offers) ? req.body.offers : void 0;
+    const incomingCoupons = Array.isArray(req.body?.coupons) ? req.body.coupons : void 0;
+    const extraPayload = JSON.stringify({
+      settings: {
+        heroHeadline: incomingSettings.heroHeadline,
+        heroSubheadline: incomingSettings.heroSubheadline,
+        heroSocialProofText: incomingSettings.heroSocialProofText,
+        enableAnnouncement: incomingSettings.enableAnnouncement,
+        enableStockTicker: incomingSettings.enableStockTicker,
+        enableCountdown: incomingSettings.enableCountdown,
+        heroCountdownHours: incomingSettings.heroCountdownHours,
+        initialStock: incomingSettings.initialStock,
+        remainingStock: incomingSettings.remainingStock,
+        guaranteeDays: incomingSettings.guaranteeDays,
+        deliveryEstimate: incomingSettings.deliveryEstimate,
+        enableFloatingBackground: incomingSettings.enableFloatingBackground,
+        floatingBackgroundTheme: incomingSettings.floatingBackgroundTheme,
+        faqs: incomingSettings.faqs,
+        media: incomingSettings.media,
+        payment: incomingSettings.payment,
+        aiBot: incomingSettings.aiBot,
+        pixel: incomingSettings.pixel,
+        seo: incomingSettings.seo
+      },
+      offers: incomingOffers
+    });
+    const updateData = {
+      id: "main",
+      store_name: incomingSettings.storeName,
+      store_slogan: incomingSettings.brandTagline,
+      hero_headline: incomingSettings.heroHeadline,
+      hero_subheadline: incomingSettings.heroSubheadline,
+      phone: incomingSettings.phone,
+      whatsapp: incomingSettings.whatsappNumber,
+      announcement_text: incomingSettings.announcementText,
+      currency: incomingSettings.currency,
+      free_shipping_threshold: incomingSettings.freeShippingThreshold ?? 0,
+      video_url: incomingSettings.media?.doctorVideoUrl || "",
+      anatomy_image_url: incomingSettings.media?.anatomicalImage || "",
+      desert_bg_image_url: incomingSettings.media?.lifestyleImage || "",
+      facebook_pixel_id: incomingSettings.pixel?.facebookPixelId || "",
+      tiktok_pixel_id: incomingSettings.pixel?.tiktokPixelId || "",
+      ai_bot_settings: {
+        ...incomingSettings.aiBot || {},
+        media: incomingSettings.media || {}
+      },
+      media: incomingSettings.media || {},
+      payment_settings: incomingSettings.payment || {},
+      pixel_settings: incomingSettings.pixel || {},
+      about_story_p1: extraPayload,
+      updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const { error } = await supabaseAdmin.from("store_settings").upsert(updateData, { onConflict: "id" });
+    if (error) {
+      const fallbackData = {
+        id: "main",
+        store_name: incomingSettings.storeName,
+        store_slogan: incomingSettings.brandTagline,
+        phone: incomingSettings.phone,
+        whatsapp: incomingSettings.whatsappNumber,
+        announcement_text: incomingSettings.announcementText,
+        currency: incomingSettings.currency,
+        free_shipping_threshold: incomingSettings.freeShippingThreshold ?? 0,
+        about_story_p1: extraPayload,
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      const fallbackRes = await supabaseAdmin.from("store_settings").upsert(fallbackData, { onConflict: "id" });
+      if (fallbackRes.error) {
+        res.status(500).json({ error: fallbackRes.error.message });
+        return;
+      }
+    }
+    if (incomingOffers) {
+      try {
+        const { data: existingOffers } = await supabaseAdmin.from("offers").select("id");
+        const nextIds = new Set(incomingOffers.map((o) => o.id));
+        const toDelete = (existingOffers || []).map((r) => r.id).filter((id) => !nextIds.has(id));
+        if (toDelete.length > 0) {
+          await supabaseAdmin.from("offers").delete().in("id", toDelete);
+        }
+        if (incomingOffers.length > 0) {
+          const offerRows = incomingOffers.map((o, idx) => ({
+            id: o.id,
+            title: o.title,
+            subtitle: o.subtitle || "",
+            description: o.description || "",
+            quantity: o.quantity || 1,
+            price: o.price,
+            original_price: o.originalPrice || o.price,
+            discount_percent: o.discountPercentage || 0,
+            is_popular: !!o.popular,
+            is_best_value: !!o.bestValue,
+            badge_text: o.tag || "",
+            gifts: o.freeGift ? [o.freeGift] : [],
+            sort_order: idx + 1,
+            updated_at: (/* @__PURE__ */ new Date()).toISOString()
+          }));
+          await supabaseAdmin.from("offers").upsert(offerRows, { onConflict: "id" });
+        }
+      } catch {
+      }
+    }
+    if (incomingCoupons) {
+      try {
+        const { data: existingCoupons } = await supabaseAdmin.from("coupons").select("id");
+        const nextIds = new Set(incomingCoupons.map((c) => c.id));
+        const toDelete = (existingCoupons || []).map((r) => r.id).filter((id) => !nextIds.has(id));
+        if (toDelete.length > 0) {
+          await supabaseAdmin.from("coupons").delete().in("id", toDelete);
+        }
+        if (incomingCoupons.length > 0) {
+          const couponRows = incomingCoupons.map((c) => ({
+            id: c.id,
+            code: String(c.code || "").toUpperCase().trim(),
+            discount_type: c.discountPercent ? "percentage" : "fixed",
+            discount_value: c.discountPercent || c.discountFixed || 0,
+            min_order_amount: c.minOrder || 0,
+            is_active: c.active !== false,
+            usage_count: c.usageCount || 0,
+            max_uses: c.maxUses || 1e3,
+            expiry_date: c.expiryDate || null
+          }));
+          const cRes = await supabaseAdmin.from("coupons").upsert(couponRows, { onConflict: "id" });
+          if (cRes.error) {
+            const basicRows = couponRows.map(({ expiry_date: _e, ...rest }) => rest);
+            await supabaseAdmin.from("coupons").upsert(basicRows, { onConflict: "id" });
+          }
+        }
+      } catch {
+      }
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u062D\u0641\u0638 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A" });
+  }
+});
+app.post("/api/admin/reviews", requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body?.name || "").trim();
+    const city = String(req.body?.city || "\u0627\u0644\u0645\u063A\u0631\u0628").trim();
+    const rating = Math.min(5, Math.max(1, Number(req.body?.rating || 5)));
+    const comment = String(req.body?.comment || "").trim();
+    const tag = String(req.body?.tag || "\u0634\u0631\u0627\u0621 \u0645\u0624\u0643\u062F").trim();
+    const status = req.body?.status === "pending" ? "pending" : "approved";
+    const richPayload = {
+      author_name: name,
+      city,
+      rating,
+      comment,
+      verified: status === "approved",
+      status,
+      helpful_count: 1,
+      tag,
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const resRich = await supabaseAdmin.from("reviews").insert([richPayload]).select().maybeSingle();
+    if (resRich.error) {
+      const resFallback = await supabaseAdmin.from("reviews").insert([{ author_name: name, city, rating, comment, verified: status === "approved", created_at: (/* @__PURE__ */ new Date()).toISOString() }]).select().maybeSingle();
+      res.json({ id: resFallback.data?.id ? String(resFallback.data.id) : `rev-${Date.now()}` });
+      return;
+    }
+    res.json({ id: resRich.data?.id ? String(resRich.data.id) : `rev-${Date.now()}` });
+  } catch {
+    res.json({ id: `rev-${Date.now()}` });
+  }
+});
+app.patch("/api/admin/reviews/:id", requireAdmin, async (req, res) => {
+  const reviewId = String(req.params.id || "").trim();
+  const updatePayload = {};
+  if (req.body?.status !== void 0) {
+    updatePayload.verified = req.body.status === "approved";
+    updatePayload.status = req.body.status;
+  }
+  if (req.body?.name !== void 0) updatePayload.author_name = String(req.body.name).trim();
+  if (req.body?.city !== void 0) updatePayload.city = String(req.body.city).trim();
+  if (req.body?.rating !== void 0) updatePayload.rating = Number(req.body.rating);
+  if (req.body?.comment !== void 0) updatePayload.comment = String(req.body.comment).trim();
+  if (req.body?.tag !== void 0) updatePayload.tag = String(req.body.tag).trim();
+  try {
+    const { error } = await supabaseAdmin.from("reviews").update(updatePayload).eq("id", reviewId);
+    if (error) {
+      const { status: _s, tag: _t, ...basic } = updatePayload;
+      await supabaseAdmin.from("reviews").update(basic).eq("id", reviewId);
+    }
+    res.json({ success: true });
+  } catch {
+    res.json({ success: false });
+  }
+});
+app.delete("/api/admin/reviews/:id", requireAdmin, async (req, res) => {
+  const reviewId = String(req.params.id || "").trim();
+  await supabaseAdmin.from("reviews").delete().eq("id", reviewId);
+  res.json({ success: true });
+});
+app.post("/api/ai/test", requireAdmin, async (_req, res) => {
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) {
+    res.json({ success: false, message: "\u0645\u0641\u062A\u0627\u062D GEMINI_API_KEY \u063A\u064A\u0631 \u0645\u0636\u0627\u0641 \u0641\u064A \u0645\u062A\u063A\u064A\u0631\u0627\u062A \u0627\u0644\u0628\u064A\u0626\u0629 (Secrets) \u0639\u0644\u0649 \u0627\u0644\u062E\u0627\u062F\u0645." });
+    return;
+  }
+  try {
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { "User-Agent": "aistudio-build" } }
+    });
+    const interaction = await ai.interactions.create({
+      model: "gemini-3.5-flash-lite",
+      input: "\u0623\u062C\u0628 \u0628\u0643\u0644\u0645\u0629 \u0648\u0627\u062D\u062F\u0629 \u0641\u0642\u0637: \u0645\u062A\u0635\u0644",
+      store: false,
+      generation_config: { max_output_tokens: 50, thinking_level: "minimal" }
+    });
+    if (interaction?.output_text) {
+      res.json({ success: true, message: "\u0627\u062A\u0635\u0627\u0644 \u062E\u0627\u062F\u0645 Gemini API \u0646\u0634\u0637 \u0648\u062C\u0627\u0647\u0632 \u0644\u0644\u0627\u0633\u062A\u0634\u0627\u0631\u0627\u062A \u0627\u0644\u0637\u0628\u064A\u0629! \u2705" });
+    } else {
+      res.json({ success: true, message: "\u062A\u0645 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u0646\u062C\u0627\u062D \u0628\u062E\u0627\u062F\u0645 Gemini." });
+    }
+  } catch (err) {
+    res.json({ success: false, message: `\u062A\u0639\u0630\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u062E\u0627\u062F\u0645 Gemini: ${err?.message || "\u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641"}` });
+  }
+});
+const resolveBaseUrl = (req, canonicalUrl) => {
+  const cleanCanonical = (canonicalUrl || "").trim().replace(/\/+$/, "");
+  if (cleanCanonical && /^https?:\/\//i.test(cleanCanonical)) {
+    return cleanCanonical;
+  }
+  const proto = req.headers["x-forwarded-proto"]?.split(",")[0]?.trim() || req.protocol || "https";
+  const host = req.headers["x-forwarded-host"]?.split(",")[0]?.trim() || req.get("host") || "sanambio.ma";
+  return `${proto}://${host}`.replace(/\/+$/, "");
+};
+const escapeXml = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+app.get("/robots.txt", async (req, res) => {
+  let canonicalUrl = "";
+  try {
+    const { data } = await supabaseAdmin.from("store_settings").select("about_story_p1").eq("id", "main").maybeSingle();
+    if (data?.about_story_p1) {
+      const parsed = JSON.parse(data.about_story_p1);
+      canonicalUrl = parsed?.settings?.seo?.canonicalUrl || "";
+    }
+  } catch {
+  }
+  const baseUrl = resolveBaseUrl(req, canonicalUrl);
+  res.type("text/plain; charset=utf-8").send(
+    `User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: ${baseUrl}/sitemap.xml
+`
+  );
+});
+app.get("/sitemap.xml", async (req, res) => {
+  let canonicalUrl = "";
+  let storeName = "Sanambio Maroc";
+  let lastModIso = (/* @__PURE__ */ new Date()).toISOString().split("T")[0] + "T00:00:00+00:00";
+  const rawImages = [];
+  try {
+    const { data } = await supabaseAdmin.from("store_settings").select("*").eq("id", "main").maybeSingle();
+    if (data) {
+      storeName = data.store_name || storeName;
+      if (data.updated_at) {
+        const parsedDate = new Date(data.updated_at);
+        if (!Number.isNaN(parsedDate.getTime())) {
+          lastModIso = parsedDate.toISOString();
+        }
+      }
+      const { row, extraState } = sanitizeSettingsRow(data);
+      canonicalUrl = extraState?.settings?.seo?.canonicalUrl || "";
+      const media = {
+        ...row.media || {},
+        ...extraState?.settings?.media || {}
+      };
+      if (media.heroProductImage) {
+        rawImages.push({
+          loc: media.heroProductImage,
+          title: `${storeName} - \u062F\u0647\u0646 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 \u0627\u0644\u0623\u0635\u0644\u064A`,
+          caption: "\u0639\u0644\u0627\u062C \u0637\u0628\u064A\u0639\u064A 100% \u0644\u0622\u0644\u0627\u0645 \u0627\u0644\u0645\u0641\u0627\u0635\u0644\u060C \u062E\u0634\u0648\u0646\u0629 \u0627\u0644\u0631\u0643\u0628\u0629\u060C \u0648\u0639\u0631\u0642 \u0627\u0644\u0646\u0633\u0627"
+        });
+      }
+      if (Array.isArray(media.productGallery)) {
+        media.productGallery.forEach((url, idx) => {
+          if (url) {
+            rawImages.push({
+              loc: url,
+              title: `${storeName} - \u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u0646\u062A\u062C ${idx + 1}`
+            });
+          }
+        });
+      }
+      if (media.lifestyleImage || row.desertBgImageUrl) {
+        rawImages.push({
+          loc: media.lifestyleImage || row.desertBgImageUrl,
+          title: `\u0623\u0635\u0627\u0644\u0629 ${storeName} \u0645\u0646 \u0635\u062D\u0631\u0627\u0621 \u0627\u0644\u0645\u063A\u0631\u0628`
+        });
+      }
+      if (media.anatomicalImage || row.anatomyImageUrl) {
+        rawImages.push({
+          loc: media.anatomicalImage || row.anatomyImageUrl,
+          title: `\u062A\u0631\u0643\u064A\u0628\u0629 ${storeName} \u0644\u062A\u063A\u0630\u064A\u0629 \u0627\u0644\u0645\u0641\u0627\u0635\u0644 \u0648\u0627\u0644\u063A\u0636\u0627\u0631\u064A\u0641`
+        });
+      }
+      if (media.painAreaImages && typeof media.painAreaImages === "object") {
+        Object.entries(media.painAreaImages).forEach(([k, url]) => {
+          if (typeof url === "string" && url) {
+            rawImages.push({
+              loc: url,
+              title: `${storeName} - \u0639\u0644\u0627\u062C ${k}`
+            });
+          }
+        });
+      }
+    }
+  } catch {
+  }
+  if (rawImages.length === 0) {
+    rawImages.push({
+      loc: "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791533269028_1000pexel.jpg",
+      title: `${storeName} - \u062F\u0647\u0646 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 \u0627\u0644\u0623\u0635\u0644\u064A \u0628\u0627\u0644\u0645\u063A\u0631\u0628`
+    });
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const uniqueImages = rawImages.filter((img) => {
+    if (!img.loc || !/^https?:\/\//i.test(img.loc) || seen.has(img.loc)) return false;
+    seen.add(img.loc);
+    return true;
+  });
+  const baseUrl = resolveBaseUrl(req, canonicalUrl);
+  const pageUrl = `${baseUrl}/`;
+  const imagesXml = uniqueImages.map(
+    (img) => `    <image:image>
+      <image:loc>${escapeXml(img.loc)}</image:loc>
+      <image:title>${escapeXml(img.title)}</image:title>${img.caption ? `
+      <image:caption>${escapeXml(img.caption)}</image:caption>` : ""}
+      <image:geo_location>Morocco</image:geo_location>
+    </image:image>`
+  ).join("\n");
+  res.type("application/xml; charset=utf-8").send(
+    `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>${escapeXml(pageUrl)}</loc>
+    <lastmod>${escapeXml(lastModIso)}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="ar-MA" href="${escapeXml(pageUrl)}" />
+    <xhtml:link rel="alternate" hreflang="ar" href="${escapeXml(pageUrl)}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(pageUrl)}" />
+${imagesXml}
+  </url>
+</urlset>`
+  );
+});
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, service: "sanambio-api" });
+});
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+});
+app.use((err, _req, res, _next) => {
+  console.error("Unhandled API error:", err);
+  if (!res.headersSent) {
+    res.status(500).json({ error: err?.message || "\u062D\u062F\u062B \u062E\u0637\u0623 \u062F\u0627\u062E\u0644\u064A \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+var apiApp_default = app;
+export {
+  app,
+  apiApp_default as default
+};
