@@ -6,19 +6,15 @@
   "cleanUrls": false,
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api"
-    },
-    {
       "source": "/robots.txt",
-      "destination": "/api"
+      "destination": "/api?__path=/robots.txt"
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api"
+      "destination": "/api?__path=/sitemap.xml"
     },
     {
-      "source": "/((?!api/|robots\\.txt|sitemap\\.xml|.*\\.(?:html|xml|txt|json|png|jpg|jpeg|svg|ico|js|css|woff2?|ttf|eot)$).*)" ,
+      "source": "/((?!api(?:/|$)|robots\\.txt|sitemap\\.xml|.*\\.(?:html|xml|txt|json|png|jpg|jpeg|svg|ico|js|css|woff2?|ttf|eot)$).*)",
       "destination": "/index.html"
     }
   ],

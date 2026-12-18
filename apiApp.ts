@@ -311,6 +311,19 @@ app.use((req, res, next) => {
   next();
 });
 
+// Handle bodies pre-parsed by serverless platforms (e.g., Vercel) before express.json runs
+app.use((req: any, _res: Response, next: NextFunction) => {
+  if (req.body !== undefined && req._body === undefined) {
+    req._body = true;
+    if (typeof req.body === "string") {
+      try {
+        req.body = JSON.parse(req.body);
+      } catch {}
+    }
+  }
+  next();
+});
+
 // JSON & URL-encoded body parser
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
@@ -1441,6 +1454,21 @@ ${imagesXml}
   </url>
 </urlset>`
     );
+  });
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({ ok: true, service: 'sanambio-api' });
+  });
+
+  app.use('/api', (req: Request, res: Response) => {
+    res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+  });
+
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled API error:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: err?.message || 'حدث خطأ داخلي في الخادم' });
+    }
   });
 
 export default app;
