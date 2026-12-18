@@ -28,9 +28,9 @@ export const StickyMobileBar: React.FC = () => {
         <div className="text-right">
           <div className="flex items-baseline gap-1.5">
             <span className="text-base sm:text-xl font-black text-amber-900">{currentOffer.price} {settings.currency}</span>
-            <span className="text-xs text-slate-400 line-through">{currentOffer.originalPrice} {settings.currency}</span>
+            <span className="text-xs text-slate-600 line-through">{currentOffer.originalPrice} {settings.currency}</span>
           </div>
-          <span className="text-[10.5px] sm:text-[11px] text-emerald-700 font-bold block">
+          <span className="text-[10.5px] sm:text-[11px] text-emerald-800 font-bold block">
             توصيل مجاني بالمغرب · دفع عند الاستلام
           </span>
         </div>
@@ -42,8 +42,9 @@ export const StickyMobileBar: React.FC = () => {
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWhatsAppClick}
-            className="w-10 h-10 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white flex items-center justify-center shadow-md shrink-0 cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-md shrink-0 cursor-pointer"
             title="تواصل معنا عبر الواتساب"
+            aria-label="تواصل معنا عبر الواتساب"
           >
             <MessageCircle className="w-5 h-5" />
           </a>
@@ -51,7 +52,7 @@ export const StickyMobileBar: React.FC = () => {
           <a
             href="#order-form"
             onClick={handleOrderClick}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-700 active:scale-95 text-white font-black text-xs sm:text-sm py-2.5 px-3 rounded-xl shadow-md transition-all text-center"
+            className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-800 active:scale-95 text-white font-black text-xs sm:text-sm py-2.5 px-3 rounded-xl shadow-md transition-all text-center"
           >
             <ShoppingBag className="w-4 h-4" />
             <span>اطلب الآن</span>

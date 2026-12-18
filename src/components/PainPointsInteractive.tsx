@@ -65,7 +65,7 @@ export const PainPointsInteractive: React.FC = () => {
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 mt-2 mb-1">
             أين يتركز الألم لديك؟
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-600">
             انقر على منطقتك لاكتشاف مفعول دهن سنام الجمل السريع
           </p>
         </div>
@@ -131,7 +131,10 @@ export const PainPointsInteractive: React.FC = () => {
               key={selectedArea.id}
               src={activeImage}
               alt={activeDiagramTitle}
-              loading="eager"
+              width={800}
+              height={320}
+              loading="lazy"
+              decoding="async"
               onLoad={() => setImageLoaded(true)}
               className={`w-full h-44 sm:h-56 md:h-64 object-cover opacity-95 group-hover:scale-105 transition-all duration-500 ${
                 imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-98'
@@ -154,7 +157,7 @@ export const PainPointsInteractive: React.FC = () => {
 
           {/* Symptoms */}
           <div className="space-y-2 pt-2 border-t border-amber-200/60">
-            <span className="text-xs font-bold text-slate-500 block">الأعراض المعالجة:</span>
+            <span className="text-xs font-bold text-slate-600 block">الأعراض المعالجة:</span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {selectedArea.symptoms.map((sym, idx) => (
                 <div key={idx} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 bg-white p-2.5 rounded-xl border-2 border-amber-200/80 border-r-3 border-r-emerald-600 shadow-2xs">

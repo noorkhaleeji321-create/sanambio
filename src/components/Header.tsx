@@ -73,11 +73,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
             <img
               src={logoSrc}
               alt={settings.storeName || 'Sanambio'}
+              width={40}
+              height={40}
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
               }}
               className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
-              fetchPriority="high"
+              decoding="async"
             />
             {networkIconSrc ? (
               <span
@@ -86,7 +88,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
               >
                 <img
                   src={formatImageUrl(networkIconSrc, DEFAULT_LOGO)}
-                  alt="Status"
+                  alt="متصل الآن"
+                  width={14}
+                  height={14}
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </span>
@@ -123,6 +128,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
               onClick={onOpenTracking}
               className="flex items-center gap-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 active:scale-95 text-xs font-bold py-1.5 px-2.5 rounded-xl transition-all cursor-pointer shadow-2xs"
               title="تتبع حالة طلبيتك"
+              aria-label="تتبع حالة طلبيتك"
             >
               <Truck className="w-3.5 h-3.5 text-amber-700" />
               <span className="hidden sm:inline">تتبع الطلب</span>
@@ -139,8 +145,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWhatsAppContact}
-            className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow-sm active:scale-90 transition-transform cursor-pointer"
+            className="w-8 h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-sm active:scale-90 transition-transform cursor-pointer"
             title="محادثة واتساب سريعة ومباشرة"
+            aria-label="محادثة واتساب سريعة ومباشرة"
           >
             <MessageCircle className="w-4 h-4" />
           </a>
@@ -148,8 +155,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
           <a
             href={formatPhoneCallUrl(settings.phone)}
             onClick={handlePhoneContact}
-            className="w-8 h-8 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center shadow-sm active:scale-90 transition-transform cursor-pointer"
+            className="w-8 h-8 rounded-full bg-amber-600 hover:bg-amber-700 text-white flex items-center justify-center shadow-sm active:scale-90 transition-transform cursor-pointer"
             title="اتصال هاتفي مباشر"
+            aria-label="اتصال هاتفي مباشر"
           >
             <Phone className="w-4 h-4" />
           </a>

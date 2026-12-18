@@ -396,7 +396,7 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                                 </span>
                               )}
                             </div>
-                            <span className="text-[10px] text-slate-500 block">{offer.subtitle}</span>
+                            <span className="text-[10px] text-slate-600 block">{offer.subtitle}</span>
                           </div>
                         </div>
 
@@ -404,7 +404,7 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                           <span className="font-black text-sm sm:text-base text-amber-900 block">
                             {offer.price} {currency}
                           </span>
-                          <span className="text-[10px] text-slate-400 line-through">
+                          <span className="text-[10px] text-slate-600 line-through">
                             {offer.originalPrice} {currency}
                           </span>
                         </div>
@@ -457,13 +457,14 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                 <label className="block text-xs font-black text-slate-900">معلومات التوصيل والتسليم:</label>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="checkout-fullname" className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-amber-700" />
                     <span>الاسم الكامل *</span>
                   </label>
                   <div className="rotating-border-card">
                     <div className="rotating-border-inner">
                       <input
+                        id="checkout-fullname"
                         type="text"
                         required
                         value={fullName}
@@ -477,13 +478,14 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+                  <label htmlFor="checkout-phone" className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-amber-700" />
                     <span>رقم الهاتف (للاتصال والتأكيد) *</span>
                   </label>
                   <div className="rotating-border-card">
                     <div className="rotating-border-inner">
                       <input
+                        id="checkout-phone"
                         type="tel"
                         required
                         dir="ltr"
@@ -499,13 +501,14 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+                    <label htmlFor="checkout-city" className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-amber-700" />
                       <span>المدينة *</span>
                     </label>
                     <div className="rotating-border-card">
                       <div className="rotating-border-inner">
                         <select
+                          id="checkout-city"
                           value={city}
                           onFocus={handleInputFocus}
                           onChange={(e) => setCity(e.target.value)}
@@ -522,13 +525,14 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
+                    <label htmlFor="checkout-address" className="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-amber-700" />
                       <span>العنوان أو الحي *</span>
                     </label>
                     <div className="rotating-border-card">
                       <div className="rotating-border-inner">
                         <input
+                          id="checkout-address"
                           type="text"
                           required
                           value={address}
@@ -543,13 +547,14 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1.5">
+                  <label htmlFor="checkout-notes" className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-slate-500" />
                     <span>ملاحظات إضافية للموزع (اختياري)</span>
                   </label>
                   <div className="rotating-border-card">
                     <div className="rotating-border-inner">
                       <input
+                        id="checkout-notes"
                         type="text"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
@@ -562,12 +567,13 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
 
                 {/* Discount Coupon Input */}
                 <div className="pt-1">
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                  <label htmlFor="checkout-coupon" className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                     <Tag className="w-3.5 h-3.5 text-amber-600" />
                     <span>هل لديك كود خصم (كوبون)؟</span>
                   </label>
                   <div className="flex gap-2">
                     <input
+                      id="checkout-coupon"
                       type="text"
                       value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
@@ -650,7 +656,7 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                   className={`w-full text-sm sm:text-base font-black py-3.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${
                     isSubmitting || submitCooldown > 0 || !hasAnyPaymentEnabled
                       ? 'bg-slate-400 text-slate-100 cursor-not-allowed opacity-90'
-                      : 'bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 active:scale-98 text-white cursor-pointer'
+                      : 'bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 active:scale-98 text-white cursor-pointer'
                   }`}
                 >
                   <ShoppingBag className="w-4 h-4" />
@@ -665,7 +671,7 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
                   </span>
                 </button>
 
-                <p className="text-[10.5px] text-slate-500 text-center flex items-center justify-center gap-1 font-medium pt-0.5 flex-wrap">
+                <p className="text-[10.5px] text-slate-600 text-center flex items-center justify-center gap-1 font-medium pt-0.5 flex-wrap">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span>بتأكيدك للطلب فأنت توافق على</span>
                   {onOpenPolicy ? (

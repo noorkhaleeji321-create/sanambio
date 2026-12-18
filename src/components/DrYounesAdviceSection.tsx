@@ -54,7 +54,7 @@ export const DrYounesAdviceSection: React.FC = () => {
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 mb-1.5">
             رأي الأطباء والمختصين في دهن السنام
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-600">
             كيف يعمل الدهن الطبيعي على إعادة المرونة للغضاريف
           </p>
         </div>
@@ -94,7 +94,11 @@ export const DrYounesAdviceSection: React.FC = () => {
                   <div className="relative w-full h-full">
                     <img
                       src={posterUrl}
-                      alt="Doctor Video Thumbnail"
+                      alt="غلاف فيديو نصائح الدكتور حول دهن سنام الجمل للمفاصل"
+                      width={640}
+                      height={360}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         const img = e.target as HTMLImageElement;
@@ -145,6 +149,10 @@ export const DrYounesAdviceSection: React.FC = () => {
                       <img
                         src={posterUrl}
                         alt="غلاف فيديو الدكتور"
+                        width={640}
+                        height={360}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                         onError={(e) => {
                           const img = e.target as HTMLImageElement;
@@ -220,7 +228,7 @@ export const DrYounesAdviceSection: React.FC = () => {
                 <Droplets className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-bold text-xs sm:text-sm text-slate-900 mb-1">غني بالأوميغا 3 و 6 و 9 الحيوية</h4>
+                <h3 className="font-bold text-xs sm:text-sm text-slate-900 mb-1">غني بالأوميغا 3 و 6 و 9 الحيوية</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   أحماض دهنية تخترق مسام الجلد وتغذي الغشاء الزلالي للغضروف لتقليل الاحتكاك.
                 </p>
@@ -232,7 +240,7 @@ export const DrYounesAdviceSection: React.FC = () => {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-bold text-xs sm:text-sm text-slate-900 mb-1">تسكين فوري بدون أدوية كيماوية</h4>
+                <h3 className="font-bold text-xs sm:text-sm text-slate-900 mb-1">تسكين فوري بدون أدوية كيماوية</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   يهدئ التورم والالتهاب الموضعي بدون أي تأثير على المعدة أو الكلى.
                 </p>
@@ -244,7 +252,7 @@ export const DrYounesAdviceSection: React.FC = () => {
                 <Heart className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-bold text-xs sm:text-sm text-slate-900 mb-1">حرارة منشطة للدورة الدموية</h4>
+                <h3 className="font-bold text-xs sm:text-sm text-slate-900 mb-1">حرارة منشطة للدورة الدموية</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   التدليك يولد دفئاً مريحاً يرخي الأوتار المتشنجة ويعيد خفة المشي والحركة.
                 </p>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -14,13 +14,24 @@ import { Footer } from './components/Footer';
 import { LiveSalesNotifier } from './components/LiveSalesNotifier';
 import { StickyMobileBar } from './components/StickyMobileBar';
 import { FloatingEmojisBackground } from './components/FloatingEmojisBackground';
-import { AiDoctorChatBot } from './components/AiDoctorChatBot';
-import { AdminDashboard } from './components/Admin/AdminDashboard';
-import { AdminLoginModal } from './components/Admin/AdminLoginModal';
 import { SEOHead } from './components/SEOHead';
-import { OrderTrackingModal } from './components/OrderTrackingModal';
-import { LegalPolicyModal } from './components/LegalPolicyModal';
 import { syncPixelScripts, trackPageViewEvent, trackViewContentEvent } from './lib/pixelEvents';
+
+const AiDoctorChatBot = lazy(() =>
+  import('./components/AiDoctorChatBot').then((m) => ({ default: m.AiDoctorChatBot }))
+);
+const AdminDashboard = lazy(() =>
+  import('./components/Admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const AdminLoginModal = lazy(() =>
+  import('./components/Admin/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
+);
+const OrderTrackingModal = lazy(() =>
+  import('./components/OrderTrackingModal').then((m) => ({ default: m.OrderTrackingModal }))
+);
+const LegalPolicyModal = lazy(() =>
+  import('./components/LegalPolicyModal').then((m) => ({ default: m.LegalPolicyModal }))
+);
 
 export type PolicyTab = 'privacy' | 'terms' | 'returns' | 'shipping';
 
@@ -71,7 +82,11 @@ const MainAppContent: React.FC = () => {
   }, [settings.pixel, offers, settings.storeName]);
 
   if (viewMode === 'admin' && isAuthenticatedAdmin) {
-    return <AdminDashboard />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#FAF9F5]" />}>
+        <AdminDashboard />
+      </Suspense>
+    );
   }
 
   return (
@@ -111,25 +126,39 @@ const MainAppContent: React.FC = () => {
       </div>
 
       <LiveSalesNotifier />
-      <AiDoctorChatBot />
+      <Suspense fallback={null}>
+        <AiDoctorChatBot />
+      </Suspense>
       <StickyMobileBar />
 
-      <OrderTrackingModal
-        isOpen={isTrackingModalOpen}
-        onClose={() => setIsTrackingModalOpen(false)}
-        initialQuery={trackingInitialQuery}
-      />
+      {isTrackingModalOpen && (
+        <Suspense fallback={null}>
+          <OrderTrackingModal
+            isOpen={isTrackingModalOpen}
+            onClose={() => setIsTrackingModalOpen(false)}
+            initialQuery={trackingInitialQuery}
+          />
+        </Suspense>
+      )}
 
-      <AdminLoginModal
-        isOpen={isAdminLoginOpen}
-        onClose={() => setIsAdminLoginOpen(false)}
-      />
+      {isAdminLoginOpen && (
+        <Suspense fallback={null}>
+          <AdminLoginModal
+            isOpen={isAdminLoginOpen}
+            onClose={() => setIsAdminLoginOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <LegalPolicyModal
-        activeTab={policyTab}
-        onChangeTab={(tab) => setPolicyTab(tab)}
-        onClose={() => setPolicyTab(null)}
-      />
+      {policyTab && (
+        <Suspense fallback={null}>
+          <LegalPolicyModal
+            activeTab={policyTab}
+            onChangeTab={(tab) => setPolicyTab(tab)}
+            onClose={() => setPolicyTab(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

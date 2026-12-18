@@ -19,7 +19,7 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 mt-2 mb-1.5">
             سر تركيبة Sanambio® الطبيعية
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-600">
             مستخلص نقي 100% يجمع بين التراث الصحراوي ومعايير الجودة الحديثة
           </p>
         </div>
@@ -75,8 +75,10 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
             <img
               src={lifestyleImg}
               alt="أصالة سنام الجمل الصحراوي"
+              width={1200}
+              height={300}
               referrerPolicy="no-referrer"
-              loading="eager"
+              loading="lazy"
               decoding="async"
               className="w-full h-56 sm:h-72 object-cover opacity-60"
             />

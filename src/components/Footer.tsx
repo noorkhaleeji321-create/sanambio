@@ -22,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
   );
 
   return (
-    <footer className="bg-slate-900 text-slate-400 text-xs py-12 border-t border-slate-800 pb-24 md:pb-12">
+    <footer className="bg-slate-900 text-slate-300 text-xs py-12 border-t border-slate-800 pb-24 md:pb-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 text-right">
           {/* Brand Col */}
@@ -32,6 +32,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
                 <img
                   src={logoSrc}
                   alt={settings.storeName || 'Sanambio'}
+                  width={32}
+                  height={32}
+                  decoding="async"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
                   }}
@@ -44,14 +47,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
                 <span className="text-amber-500">®</span>
               </span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed mb-4">
+            <p className="text-xs text-slate-300 leading-relaxed mb-4">
               {settings.brandTagline || 'المنتج المغربي الطبيعي الأصلي المستخلص من سنام الجمل لراحة تدوم وحرية في الحركة.'}
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-bold text-white text-sm mb-3">روابط سريعة</h4>
+            <h3 className="font-bold text-white text-sm mb-3">روابط سريعة</h3>
             <ul className="space-y-2 text-xs">
               <li>
                 <a href="#benefits" className="hover:text-amber-400 transition-colors">
@@ -94,7 +97,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
 
           {/* Guarantee, Shipping & Legal Policies */}
           <div>
-            <h4 className="font-bold text-white text-sm mb-3">الضمان والسياسات القانونية</h4>
+            <h3 className="font-bold text-white text-sm mb-3">الضمان والسياسات القانونية</h3>
             <ul className="space-y-2 text-xs">
               <li className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -146,8 +149,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
 
           {/* Contact Support */}
           <div>
-            <h4 className="font-bold text-white text-sm mb-3">خدمة الزبناء والتواصل</h4>
-            <p className="text-xs text-slate-400 mb-3">
+            <h3 className="font-bold text-white text-sm mb-3">خدمة الزبناء والتواصل</h3>
+            <p className="text-xs text-slate-300 mb-3">
               فريقنا جاهز لمساعدتك واستقبال طلبياتك طيلة أيام الأسبوع
             </p>
             <div className="space-y-2">
@@ -167,7 +170,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
               {settings.phone && (
                 <a
                   href={formatPhoneCallUrl(settings.phone)}
-                  className="block text-slate-400 hover:text-amber-400 text-xs font-mono transition-colors"
+                  className="block text-slate-300 hover:text-amber-400 text-xs font-mono transition-colors"
                 >
                   📞 هاتف الطلب: {settings.phone}
                 </a>
@@ -177,14 +180,15 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
         </div>
 
         {/* Bottom copyright */}
-        <div className="pt-6 border-t border-slate-800 text-center text-[11px] text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="pt-6 border-t border-slate-800 text-center text-[11px] text-slate-300 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
             جميع الحقوق محفوظة{' '}
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="inline-block px-1 text-slate-400 hover:text-amber-400 cursor-pointer font-bold transition-colors select-none"
+              className="inline-block px-1 text-slate-300 hover:text-amber-400 cursor-pointer font-bold transition-colors select-none"
               title="لوحة الإدارة"
+              aria-label="لوحة الإدارة"
             >
               ©
             </button>{' '}

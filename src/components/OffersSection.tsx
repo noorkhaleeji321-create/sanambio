@@ -44,7 +44,7 @@ export const OffersSection: React.FC = () => {
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 mt-2 mb-1.5">
             اختر الباقة الأنسب لك
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <p className="text-xs sm:text-sm text-slate-600">
             توصيل مجاني 100% والدفع عند الاستلام بعد معاينة الطرد
           </p>
         </div>
@@ -88,12 +88,12 @@ export const OffersSection: React.FC = () => {
                       <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
                         {offer.title}
                       </h3>
-                      <span className="text-xs text-slate-500 block mt-0.5">{offer.subtitle}</span>
+                      <span className="text-xs text-slate-600 block mt-0.5">{offer.subtitle}</span>
                     </div>
 
                     <div className="text-left" dir="ltr">
                       <span className="text-xl sm:text-2xl font-black text-amber-900 block">{offer.price} {settings.currency}</span>
-                      <span className="text-xs text-slate-400 line-through">{offer.originalPrice} {settings.currency}</span>
+                      <span className="text-xs text-slate-600 line-through">{offer.originalPrice} {settings.currency}</span>
                     </div>
                   </div>
 
@@ -134,17 +134,17 @@ export const OffersSection: React.FC = () => {
           <div className="bg-white p-3 sm:p-4 rounded-2xl border-2 border-amber-200/90 border-r-4 border-r-amber-600 shadow-xs">
             <Truck className="w-5 h-5 text-amber-700 mx-auto mb-1.5" />
             <span className="font-bold block text-xs sm:text-sm">توصيل مجاني</span>
-            <span className="text-[10px] sm:text-xs text-slate-400">{settings.deliveryEstimate || '24-48 ساعة'}</span>
+            <span className="text-[10px] sm:text-xs text-slate-600">{settings.deliveryEstimate || '24-48 ساعة'}</span>
           </div>
           <div className="bg-white p-3 sm:p-4 rounded-2xl border-2 border-amber-200/90 border-r-4 border-r-emerald-600 shadow-xs">
             <ShieldCheck className="w-5 h-5 text-emerald-700 mx-auto mb-1.5" />
             <span className="font-bold block text-xs sm:text-sm">دفع عند الاستلام</span>
-            <span className="text-[10px] sm:text-xs text-slate-400">بعد المعاينة</span>
+            <span className="text-[10px] sm:text-xs text-slate-600">بعد المعاينة</span>
           </div>
           <div className="bg-white p-3 sm:p-4 rounded-2xl border-2 border-amber-200/90 border-r-4 border-r-amber-500 shadow-xs">
             <Sparkles className="w-5 h-5 text-amber-600 mx-auto mb-1.5" />
             <span className="font-bold block text-xs sm:text-sm">ضمان الفعالية</span>
-            <span className="text-[10px] sm:text-xs text-slate-400">{settings.guaranteeDays || 30} يوماً</span>
+            <span className="text-[10px] sm:text-xs text-slate-600">{settings.guaranteeDays || 30} يوماً</span>
           </div>
         </div>
 

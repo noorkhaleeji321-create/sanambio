@@ -468,6 +468,7 @@ export const AiDoctorChatBot: React.FC = () => {
               <input
                 ref={inputRef}
                 type="text"
+                aria-label="اكتب استفسارك"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="اكتب استفسارك أو أين يتركز الألم لديك..."
@@ -483,7 +484,7 @@ export const AiDoctorChatBot: React.FC = () => {
                 <Send className="w-4 h-4 transform -rotate-90" />
               </button>
             </form>
-            <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1.5 px-1 font-medium">
+            <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1.5 px-1 font-medium">
               <span className="flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-emerald-400" />
                 <span>استشارة طبية ذكية وفورية</span>

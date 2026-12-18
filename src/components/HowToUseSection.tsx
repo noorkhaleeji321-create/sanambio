@@ -96,7 +96,7 @@ export const HowToUseSection: React.FC = () => {
               <span className="text-xs sm:text-sm font-bold block text-slate-900">
                 برنامج الاستعمال الموصى به: مرتان في اليوم (صباحاً ومساءً)
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-600">
                 عبوة واحدة تكفي لمدة شهر تقريباً · باقة 2 أو 3 علب تضمن إتمام الكورس العلاجي الشامل
               </span>
             </div>
@@ -104,7 +104,7 @@ export const HowToUseSection: React.FC = () => {
           
           <a
             href="#offers"
-            className="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all whitespace-nowrap"
+            className="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shadow-xs transition-all whitespace-nowrap"
           >
             اطلب كورس العلاج الآن
           </a>

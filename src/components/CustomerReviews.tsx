@@ -149,7 +149,7 @@ export const CustomerReviews: React.FC = () => {
                 <MessageSquarePlus className="w-4 h-4" />
                 <span>شاركنا تجربتك وتقييمك</span>
               </button>
-              <span className="text-[10px] text-slate-400">نرحب بجميع تجارب زبنائنا الكرام</span>
+              <span className="text-[10px] text-slate-600">نرحب بجميع تجارب زبنائنا الكرام</span>
             </div>
           </div>
         </div>
@@ -199,8 +199,8 @@ export const CustomerReviews: React.FC = () => {
                         {review.name.charAt(0)}
                       </div>
                       <div>
-                        <h4 className="font-bold text-slate-900 text-sm">{review.name}</h4>
-                        <span className="text-[11px] text-slate-500">
+                        <h3 className="font-bold text-slate-900 text-sm">{review.name}</h3>
+                        <span className="text-[11px] text-slate-600">
                           {review.city} · {review.date}
                         </span>
                       </div>
@@ -226,7 +226,7 @@ export const CustomerReviews: React.FC = () => {
                 </div>
 
                 {/* Helpful Vote Button */}
-                <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-500">
+                <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-600">
                   <span>هل كان هذا الرأي مفيداً؟</span>
                   <button
                     type="button"
@@ -255,7 +255,8 @@ export const CustomerReviews: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowModal(false)}
-              className="absolute top-4 left-4 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              aria-label="إغلاق نافذة التقييم"
+              className="absolute top-4 left-4 text-slate-500 hover:text-slate-700 p-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -263,7 +264,7 @@ export const CustomerReviews: React.FC = () => {
             <h3 className="text-xl font-black text-slate-900 mb-1">
               شاركنا رأيك في دهن سنام الجمل {settings.storeName || 'Sanambio'}
             </h3>
-            <p className="text-xs text-slate-500 mb-6">
+            <p className="text-xs text-slate-600 mb-6">
               رأيك يهمنا ويساعد الآخرين على اتخاذ القرار الصحي المناسب
             </p>
 
@@ -301,7 +302,7 @@ export const CustomerReviews: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-700 mb-1">تقييمك للمنتج (بالنجوم)</label>
                   <div className="flex gap-2 justify-start py-1">
                     {[1, 2, 3, 4, 5].map((s) => (
-                      <button type="button" key={s} onClick={() => setRating(s)} className="p-1 cursor-pointer">
+                      <button type="button" key={s} onClick={() => setRating(s)} aria-label={`تقييم ${s} نجوم`} className="p-1 cursor-pointer">
                         <Star className={`w-6 h-6 ${s <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
                       </button>
                     ))}

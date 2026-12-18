@@ -193,7 +193,7 @@ export const LiveSalesNotifier: React.FC = () => {
           <span className="text-xs font-black text-slate-900 truncate">
             {currentSale.name} من {currentSale.city}
           </span>
-          <span className="text-[10px] text-slate-400 font-medium shrink-0">
+          <span className="text-[10px] text-slate-600 font-medium shrink-0">
             {currentSale.time}
           </span>
         </div>

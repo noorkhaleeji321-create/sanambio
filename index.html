@@ -1,12 +1,28 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-K98Z34L');</script>
+    <!-- Google Tag Manager (deferred after first paint for optimal mobile LCP) -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+      function loadSanambioGTM() {
+        if (window.__sanambioGtmLoaded) return;
+        window.__sanambioGtmLoaded = true;
+        var j = document.createElement('script');
+        j.async = true;
+        j.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-K98Z34L';
+        document.head.appendChild(j);
+      }
+      if ('requestIdleCallback' in window) {
+        window.addEventListener('load', function () {
+          requestIdleCallback(loadSanambioGTM, { timeout: 2500 });
+        }, { once: true });
+      } else {
+        window.addEventListener('load', function () {
+          setTimeout(loadSanambioGTM, 1500);
+        }, { once: true });
+      }
+    </script>
     <!-- End Google Tag Manager -->
 
     <meta charset="UTF-8" />
@@ -100,10 +116,11 @@
       })();
     </script>
 
-    <!-- FONTS PRECONNECT & OPTIMIZATION -->
+    <!-- FONTS PRECONNECT & NON-BLOCKING OPTIMIZATION -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=optional" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=optional" rel="stylesheet" /></noscript>
 
     <!-- STATIC STRUCTURED DATA BASELINE (ENHANCED & UPDATED IN-PLACE BY SEOHead) -->
     <script id="sanambio-jsonld" type="application/ld+json">

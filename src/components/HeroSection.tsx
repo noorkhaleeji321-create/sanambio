@@ -148,9 +148,11 @@ export const HeroSection: React.FC = () => {
                           key={img}
                           src={img}
                           alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${idx + 1}`}
+                          width={600}
+                          height={600}
                           referrerPolicy="no-referrer"
-                          fetchPriority={idx === 0 ? 'high' : 'auto'}
-                          loading="eager"
+                          fetchPriority={idx === 0 ? 'high' : 'low'}
+                          loading={idx === 0 ? 'eager' : 'lazy'}
                           decoding="async"
                           onError={() => handleImageError(img)}
                           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
@@ -171,7 +173,7 @@ export const HeroSection: React.FC = () => {
                         type="button"
                         onClick={prevImage}
                         aria-label="الصورة السابقة"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                       >
                         <ChevronRight className="w-5 h-5" />
                       </button>
@@ -180,19 +182,20 @@ export const HeroSection: React.FC = () => {
                         type="button"
                         onClick={nextImage}
                         aria-label="الصورة التالية"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                       >
                         <ChevronLeft className="w-5 h-5" />
                       </button>
 
-                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/45 px-2.5 py-1 rounded-full backdrop-blur-xs">
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/55 px-2.5 py-1 rounded-full backdrop-blur-xs">
                         {activeGallery.map((_, idx) => (
                           <button
                             type="button"
                             key={idx}
                             onClick={() => setCurrentImageIndex(idx)}
+                            aria-label={`عرض الصورة رقم ${idx + 1}`}
                             className={`h-2 rounded-full transition-all cursor-pointer ${
-                              idx === safeIndex ? 'w-5 bg-amber-400' : 'w-2 bg-white/60'
+                              idx === safeIndex ? 'w-5 bg-amber-400' : 'w-2 bg-white/75'
                             }`}
                           />
                         ))}
@@ -202,20 +205,23 @@ export const HeroSection: React.FC = () => {
                 </div>
 
                 {activeGallery.length > 1 && (
-                  <div className="flex justify-center gap-2 mt-3 overflow-x-auto pb-1">
+                  <div className="flex justify-center gap-2 mt-3 overflow-x-auto pb-1 min-h-[56px]">
                     {activeGallery.map((img, idx) => (
                       <button
                         type="button"
                         key={img}
                         onClick={() => setCurrentImageIndex(idx)}
+                        aria-label={`اختيار صورة المنتج رقم ${idx + 1}`}
                         className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                          idx === safeIndex ? 'border-amber-500 scale-105 shadow-md' : 'border-slate-200 opacity-60'
+                          idx === safeIndex ? 'border-amber-500 scale-105 shadow-md' : 'border-slate-200 opacity-70'
                         }`}
                       >
                         <img
                           src={img}
-                          alt="صورة مصغرة"
-                          loading="eager"
+                          alt={`معاينة صورة المنتج رقم ${idx + 1}`}
+                          width={48}
+                          height={48}
+                          loading="lazy"
                           decoding="async"
                           onError={() => handleImageError(img)}
                           className="w-full h-full object-cover bg-amber-50"
@@ -231,15 +237,15 @@ export const HeroSection: React.FC = () => {
             <div className="grid grid-cols-3 gap-2 mb-4 text-center">
               <div className="bg-white p-2.5 rounded-xl border-2 border-amber-200/90 border-r-3 border-r-amber-600 shadow-xs">
                 <span className="block text-[11px] sm:text-xs font-black text-amber-900">سنام الإبل الخالص</span>
-                <span className="text-[9px] sm:text-[10px] text-slate-500">من صحراء المغرب</span>
+                <span className="text-[9px] sm:text-[10px] text-slate-600">من صحراء المغرب</span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border-2 border-amber-200/90 border-r-3 border-r-amber-600 shadow-xs">
                 <span className="block text-[11px] sm:text-xs font-black text-amber-900">أوميغا 3 و 6 و 9</span>
-                <span className="text-[9px] sm:text-[10px] text-slate-500">تغذية عميقة للغضروف</span>
+                <span className="text-[9px] sm:text-[10px] text-slate-600">تغذية عميقة للغضروف</span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border-2 border-amber-200/90 border-r-3 border-r-amber-600 shadow-xs">
                 <span className="block text-[11px] sm:text-xs font-black text-amber-900">طبيعي 100%</span>
-                <span className="text-[9px] sm:text-[10px] text-slate-500">بدون كيماويات</span>
+                <span className="text-[9px] sm:text-[10px] text-slate-600">بدون كيماويات</span>
               </div>
             </div>
 
@@ -264,18 +270,18 @@ export const HeroSection: React.FC = () => {
               <div className="bg-gradient-to-br from-amber-50 via-white to-amber-100/60 p-4 sm:p-5 rounded-2xl border-2 border-amber-400 border-r-[6px] border-r-amber-600 shadow-md">
                 <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-amber-200">
                   <div>
-                    <span className="text-[10px] sm:text-xs font-bold text-slate-500 block">عرض خاص ومحدود:</span>
+                    <span className="text-[10px] sm:text-xs font-bold text-slate-600 block">عرض خاص ومحدود:</span>
                     <div className="flex items-baseline gap-1.5 flex-wrap">
                       <span className="text-2xl sm:text-3xl font-black text-amber-900">
                         {bestOffer.price} {settings.currency}
                       </span>
                       {bestOffer.originalPrice > bestOffer.price && (
-                        <span className="text-xs sm:text-sm text-slate-400 line-through">
+                        <span className="text-xs sm:text-sm text-slate-600 line-through">
                           {bestOffer.originalPrice} {settings.currency}
                         </span>
                       )}
                       {bestOffer.discountPercentage > 0 && (
-                        <span className="bg-red-600 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md">
+                        <span className="bg-red-700 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md">
                           توفير {bestOffer.discountPercentage}%
                         </span>
                       )}
@@ -283,8 +289,8 @@ export const HeroSection: React.FC = () => {
                   </div>
 
                   {settings.enableStockTicker && (
-                    <div className="bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-1 shrink-0">
-                      <Flame className="w-3.5 h-3.5 text-red-600" />
+                    <div className="bg-red-50 text-red-800 border border-red-200 px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-1 shrink-0">
+                      <Flame className="w-3.5 h-3.5 text-red-700" />
                       <span>متبقي {settings.remainingStock} فقط</span>
                     </div>
                   )}
@@ -306,13 +312,13 @@ export const HeroSection: React.FC = () => {
                 <a
                   href="#order-form"
                   onClick={() => setSelectedOfferId(bestOffer.id)}
-                  className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 active:scale-95 text-white font-black text-sm sm:text-base py-3.5 px-4 rounded-xl shadow-lg transition-transform text-center mb-2"
+                  className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 active:scale-95 text-white font-black text-sm sm:text-base py-3.5 px-4 rounded-xl shadow-lg transition-transform text-center mb-2"
                 >
                   <PackageCheck className="w-4 h-4 sm:w-5 sm:h-5" />
                   <span>اضغط هنا للطلب - الدفع عند الاستلام</span>
                 </a>
 
-                <div className="text-center text-[10px] sm:text-xs text-slate-500 font-semibold">
+                <div className="text-center text-[10px] sm:text-xs text-slate-600 font-semibold">
                   🔒 توصيل مجاني ({settings.deliveryEstimate || '24-48 ساعة'}) · الدفع بعد المعاينة
                 </div>
               </div>
@@ -340,9 +346,11 @@ export const HeroSection: React.FC = () => {
                         key={img}
                         src={img}
                         alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${idx + 1}`}
+                        width={600}
+                        height={600}
                         referrerPolicy="no-referrer"
-                        fetchPriority={idx === 0 ? 'high' : 'auto'}
-                        loading="eager"
+                        fetchPriority={idx === 0 ? 'high' : 'low'}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
                         decoding="async"
                         onError={() => handleImageError(img)}
                         className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
@@ -363,7 +371,7 @@ export const HeroSection: React.FC = () => {
                       type="button"
                       onClick={prevImage}
                       aria-label="الصورة السابقة"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                     >
                       <ChevronRight className="w-6 h-6" />
                     </button>
@@ -372,19 +380,20 @@ export const HeroSection: React.FC = () => {
                       type="button"
                       onClick={nextImage}
                       aria-label="الصورة التالية"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
                     >
                       <ChevronLeft className="w-6 h-6" />
                     </button>
 
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/50 px-3 py-1.5 rounded-full backdrop-blur-xs">
+                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/55 px-3 py-1.5 rounded-full backdrop-blur-xs">
                       {activeGallery.map((_, idx) => (
                         <button
                           type="button"
                           key={idx}
                           onClick={() => setCurrentImageIndex(idx)}
+                          aria-label={`عرض الصورة رقم ${idx + 1}`}
                           className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                            idx === safeIndex ? 'w-6 bg-amber-400' : 'w-2.5 bg-white/60'
+                            idx === safeIndex ? 'w-6 bg-amber-400' : 'w-2.5 bg-white/75'
                           }`}
                         />
                       ))}
@@ -394,22 +403,25 @@ export const HeroSection: React.FC = () => {
               </div>
 
               {activeGallery.length > 1 && (
-                <div className="flex justify-center gap-2.5 mt-4 overflow-x-auto pb-1">
+                <div className="flex justify-center gap-2.5 mt-4 overflow-x-auto pb-1 min-h-[72px]">
                   {activeGallery.map((img, idx) => (
                     <button
                       type="button"
                       key={img}
                       onClick={() => setCurrentImageIndex(idx)}
+                      aria-label={`اختيار صورة المنتج رقم ${idx + 1}`}
                       className={`w-16 h-16 rounded-2xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                         idx === safeIndex
                           ? 'border-amber-500 scale-105 shadow-md ring-2 ring-amber-400/40'
-                          : 'border-slate-200 opacity-60 hover:opacity-100'
+                          : 'border-slate-200 opacity-70 hover:opacity-100'
                       }`}
                     >
                       <img
                         src={img}
-                        alt="صورة مصغرة"
-                        loading="eager"
+                        alt={`معاينة صورة المنتج رقم ${idx + 1}`}
+                        width={64}
+                        height={64}
+                        loading="lazy"
                         decoding="async"
                         onError={() => handleImageError(img)}
                         className="w-full h-full object-cover bg-amber-50"
