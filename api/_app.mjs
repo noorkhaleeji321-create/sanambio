@@ -1227,14 +1227,20 @@ app.post("/api/ai/test", requireAdmin, async (_req, res) => {
     });
   }
 });
-const resolveBaseUrl = (req, canonicalUrl) => {
-  const cleanCanonical = (canonicalUrl || "").trim().replace(/\/+$/, "");
-  if (cleanCanonical && /^https?:\/\//i.test(cleanCanonical)) {
-    return cleanCanonical;
+const CANONICAL_ORIGIN = "https://www.sanambio.online";
+const resolveBaseUrl = (_req, canonicalUrl) => {
+  const cleanCanonical = (canonicalUrl || "").trim();
+  if (cleanCanonical) {
+    try {
+      const parsed = new URL(cleanCanonical);
+      const host = parsed.hostname.toLowerCase();
+      if (host === "www.sanambio.online" || host === "sanambio.online" || host === "sanambio.ma" || host === "www.sanambio.ma" || host.endsWith(".vercel.app")) {
+        return CANONICAL_ORIGIN;
+      }
+    } catch {
+    }
   }
-  const proto = req.headers["x-forwarded-proto"]?.split(",")[0]?.trim() || req.protocol || "https";
-  const host = req.headers["x-forwarded-host"]?.split(",")[0]?.trim() || req.get("host") || "sanambio.ma";
-  return `${proto}://${host}`.replace(/\/+$/, "");
+  return CANONICAL_ORIGIN;
 };
 const escapeXml = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 app.get("/robots.txt", async (req, res) => {

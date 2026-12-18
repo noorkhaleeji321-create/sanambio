@@ -1456,14 +1456,24 @@ app.use((req, _res, next) => {
   // ---------------------------------------------------
   // 8. DYNAMIC SEO ROUTES (/robots.txt & /sitemap.xml)
   // ---------------------------------------------------
-  const resolveBaseUrl = (req: Request, canonicalUrl?: string): string => {
-    const cleanCanonical = (canonicalUrl || '').trim().replace(/\/+$/, '');
-    if (cleanCanonical && /^https?:\/\//i.test(cleanCanonical)) {
-      return cleanCanonical;
+  const CANONICAL_ORIGIN = 'https://www.sanambio.online';
+
+  const resolveBaseUrl = (_req: Request, canonicalUrl?: string): string => {
+    const cleanCanonical = (canonicalUrl || '').trim();
+    if (cleanCanonical) {
+      try {
+        const parsed = new URL(cleanCanonical);
+        const host = parsed.hostname.toLowerCase();
+        // Enforce HTTPS + www canonical domain; never emit sanambio.ma, non-www, or preview domains
+        if (host === 'www.sanambio.online' || host === 'sanambio.online' || host === 'sanambio.ma' || host === 'www.sanambio.ma') {
+          return CANONICAL_ORIGIN;
+        }
+        if (host.endsWith('.vercel.app')) {
+          return CANONICAL_ORIGIN;
+        }
+      } catch {}
     }
-    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
-    const host = (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim() || req.get('host') || 'sanambio.ma';
-    return `${proto}://${host}`.replace(/\/+$/, '');
+    return CANONICAL_ORIGIN;
   };
 
   const escapeXml = (str: string): string =>

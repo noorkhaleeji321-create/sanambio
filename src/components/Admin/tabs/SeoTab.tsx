@@ -55,7 +55,7 @@ export const SeoTab: React.FC = () => {
         return raw.replace(/^https?:\/\//i, '').split('/')[0];
       }
     }
-    return typeof window !== 'undefined' ? window.location.host : 'sanambio.ma';
+    return 'www.sanambio.online';
   })();
 
   const handleUpdateSeo = (partial: Partial<typeof currentSeo>) => {
@@ -268,7 +268,7 @@ export const SeoTab: React.FC = () => {
               dir="ltr"
               value={currentSeo.canonicalUrl || ''}
               onChange={(e) => handleUpdateSeo({ canonicalUrl: e.target.value })}
-              placeholder="https://sanambio.ma/"
+              placeholder="https://www.sanambio.online/"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-left bg-slate-50 focus:bg-white focus:border-blue-500"
             />
             <p className="text-[10px] text-slate-500 mt-1">
@@ -355,7 +355,7 @@ export const SeoTab: React.FC = () => {
               </a>
               <button
                 type="button"
-                onClick={() => copyToClipboard(`${window.location.origin}/sitemap.xml`, 'sitemap')}
+                onClick={() => copyToClipboard('https://www.sanambio.online/sitemap.xml', 'sitemap')}
                 className="flex items-center gap-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer"
               >
                 {copiedLink === 'sitemap' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -380,7 +380,7 @@ export const SeoTab: React.FC = () => {
               </a>
               <button
                 type="button"
-                onClick={() => copyToClipboard(`${window.location.origin}/robots.txt`, 'robots')}
+                onClick={() => copyToClipboard('https://www.sanambio.online/robots.txt', 'robots')}
                 className="flex items-center gap-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer"
               >
                 {copiedLink === 'robots' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}

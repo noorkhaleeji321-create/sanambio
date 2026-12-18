@@ -78,10 +78,43 @@ export const SEOHead: React.FC = () => {
     setMetaTag('property', 'og:image:alt', title);
     setMetaTag('name', 'twitter:image:alt', settings.storeName || 'Sanambio Maroc');
 
-    // 5. Canonical URL & hreflang alternates
-    const canonical =
-      seo?.canonicalUrl?.trim() ||
-      (typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : 'https://sanambio.ma/');
+    // 5. Canonical URL & hreflang alternates (strictly normalized to official www domain)
+    const OFFICIAL_CANONICAL = 'https://www.sanambio.online/';
+    const rawCanonical = (seo?.canonicalUrl || '').trim();
+    const canonical = (() => {
+      if (rawCanonical) {
+        try {
+          const parsed = new URL(rawCanonical);
+          const host = parsed.hostname.toLowerCase();
+          if (
+            host === 'sanambio.ma' ||
+            host === 'www.sanambio.ma' ||
+            host === 'sanambio.online' ||
+            host === 'www.sanambio.online' ||
+            host.endsWith('.vercel.app')
+          ) {
+            return OFFICIAL_CANONICAL;
+          }
+          return rawCanonical;
+        } catch {
+          return OFFICIAL_CANONICAL;
+        }
+      }
+      if (typeof window !== 'undefined') {
+        const host = window.location.hostname.toLowerCase();
+        if (
+          host === 'sanambio.ma' ||
+          host === 'www.sanambio.ma' ||
+          host === 'sanambio.online' ||
+          host === 'www.sanambio.online' ||
+          host.endsWith('.vercel.app')
+        ) {
+          return `${OFFICIAL_CANONICAL}${window.location.pathname.replace(/^\/+/, '')}`;
+        }
+        return `${window.location.origin}${window.location.pathname}`;
+      }
+      return OFFICIAL_CANONICAL;
+    })();
     setLinkTag('canonical', { href: canonical });
     setLinkTag('alternate', { hreflang: 'ar-MA', href: canonical }, 'hreflang="ar-MA"');
     setLinkTag('alternate', { hreflang: 'ar', href: canonical }, 'hreflang="ar"');
