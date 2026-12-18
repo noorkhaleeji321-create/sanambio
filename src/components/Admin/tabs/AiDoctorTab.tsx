@@ -155,7 +155,7 @@ export const AiDoctorTab: React.FC = () => {
             </span>
           ) : (
             <span className="text-[11px] bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full border border-amber-200">
-              الوضع الاحتياطي الذكي (أضف GEMINI_API_KEY في متغيرات الخادم)
+              غير مفعّل بعد على الخادم — أضف GEMINI_API_KEY
             </span>
           )}
         </div>

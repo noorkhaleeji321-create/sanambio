@@ -13,8 +13,61 @@ import {
   ArrowDown
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { ChatMessage, sendChatMessageToGemini } from '../lib/geminiBot';
+import { ChatMessage, streamChatMessageFromGemini } from '../lib/geminiBot';
 import { formatWhatsAppUrl } from '../lib/contactUtils';
+
+function renderRichText(text: string): React.ReactNode {
+  const renderInlineBold = (str: string) => {
+    const parts = str.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return (
+          <strong key={i} className="font-black text-emerald-300">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      return <React.Fragment key={i}>{part}</React.Fragment>;
+    });
+  };
+
+  return text.split('\n').map((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      return <div key={idx} className="h-1.5" />;
+    }
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+    if (headingMatch) {
+      return (
+        <p key={idx} className="font-black text-amber-300 text-[13px] mt-2 mb-1">
+          {renderInlineBold(headingMatch[1])}
+        </p>
+      );
+    }
+    if (/^[-*•]\s+/.test(trimmed)) {
+      return (
+        <div key={idx} className="flex items-start gap-1.5 my-0.5 pr-1">
+          <span className="text-emerald-400 mt-0.5 shrink-0">•</span>
+          <span>{renderInlineBold(trimmed.replace(/^[-*•]\s+/, ''))}</span>
+        </div>
+      );
+    }
+    const numMatch = trimmed.match(/^(\d+)[.)]\s+(.*)$/);
+    if (numMatch) {
+      return (
+        <div key={idx} className="flex items-start gap-1.5 my-0.5 pr-1">
+          <span className="text-amber-300 font-black shrink-0">{numMatch[1]}.</span>
+          <span>{renderInlineBold(numMatch[2])}</span>
+        </div>
+      );
+    }
+    return (
+      <p key={idx} className="my-0.5">
+        {renderInlineBold(trimmed)}
+      </p>
+    );
+  });
+}
 
 export const AiDoctorChatBot: React.FC = () => {
   const { settings, offers, setSelectedOfferId } = useStore();
@@ -119,13 +172,48 @@ export const AiDoctorChatBot: React.FC = () => {
       timestamp: new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' })
     };
 
+    const streamId = 'bot-stream-' + (Date.now() + 1);
+    const historySnapshot = [...messages, userMsg];
+
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInputText('');
     setIsTyping(true);
 
     try {
-      const botResponse = await sendChatMessageToGemini(text, [...messages, userMsg], settings, offers);
-      setMessages((prev) => [...prev, botResponse]);
+      let streamStarted = false;
+      const finalMsg = await streamChatMessageFromGemini(
+        text,
+        historySnapshot,
+        settings,
+        offers,
+        (accumulated) => {
+          if (!streamStarted) {
+            streamStarted = true;
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: streamId,
+                sender: 'bot',
+                text: accumulated,
+                timestamp: new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' }),
+                actionOfferId: defaultActionOfferId,
+                source: 'gemini',
+                isStreaming: true
+              }
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === streamId ? { ...m, text: accumulated } : m))
+            );
+          }
+        }
+      );
+
+      if (streamStarted) {
+        setMessages((prev) => prev.map((m) => (m.id === streamId ? finalMsg : m)));
+      } else {
+        setMessages((prev) => [...prev, finalMsg]);
+      }
     } catch (err) {
       console.warn('Chat error:', err);
     } finally {
@@ -269,27 +357,36 @@ export const AiDoctorChatBot: React.FC = () => {
                   className={`max-w-[85%] rounded-2xl p-3.5 leading-relaxed ${
                     msg.sender === 'user'
                       ? 'mr-auto bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-br-xs shadow-md font-medium'
-                      : 'bg-slate-800/90 text-slate-100 border border-slate-700/80 rounded-bl-xs shadow-md'
+                      : msg.source === 'error'
+                        ? 'bg-rose-950/80 text-rose-100 border border-rose-500/40 rounded-bl-xs shadow-md'
+                        : 'bg-slate-800/90 text-slate-100 border border-slate-700/80 rounded-bl-xs shadow-md'
                   }`}
                 >
-                  <div className="whitespace-pre-line text-[12.5px] leading-relaxed">
-                    {msg.text.split('\n').map((line, idx) => {
-                      if (line.startsWith('**') && line.endsWith('**')) {
-                        return (
-                          <p key={idx} className="font-black text-emerald-300 mt-1 mb-0.5">
-                            {line.replace(/\*\*/g, '')}
-                          </p>
-                        );
-                      }
-                      return (
-                        <p key={idx} className="my-0.5">
-                          {line}
-                        </p>
-                      );
-                    })}
+                  <div className="text-[12.5px] leading-relaxed break-words">
+                    {renderRichText(msg.text)}
+                    {msg.isStreaming && (
+                      <span className="inline-block w-1.5 h-3.5 bg-emerald-400 mr-1 animate-pulse align-middle rounded-xs" />
+                    )}
                   </div>
 
-                  {msg.sender === 'bot' && msg.suggestedAction === 'order_now' && (
+                  {msg.sender === 'bot' && msg.source === 'error' && settings.whatsappNumber && (
+                    <div className="mt-3 pt-2.5 border-t border-rose-500/30 flex flex-col gap-2">
+                      <a
+                        href={formatWhatsAppUrl(
+                          settings.whatsappNumber,
+                          'السلام عليكم، بغيت نستفسر على مرهم سنام الجمل SanamBio'
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5" />
+                        <span>تواصل مباشرة عبر الواتساب</span>
+                      </a>
+                    </div>
+                  )}
+
+                  {msg.sender === 'bot' && !msg.isStreaming && msg.source !== 'error' && msg.suggestedAction === 'order_now' && (
                     <div className="mt-3 pt-2.5 border-t border-slate-700/80 flex flex-col gap-2">
                       <button
                         type="button"
@@ -327,13 +424,13 @@ export const AiDoctorChatBot: React.FC = () => {
               </div>
             ))}
 
-            {isTyping && (
+            {isTyping && !messages.some((m) => m.isStreaming) && (
               <div className="flex items-center gap-2.5 text-slate-400">
                 <div className="w-7 h-7 rounded-xl bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
                   <Bot className="w-4 h-4 animate-spin" />
                 </div>
                 <div className="bg-slate-800/90 border border-slate-700 px-4 py-3 rounded-2xl rounded-bl-xs flex items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-emerald-400">د. يونس يجهز الاستشارة الطبية...</span>
+                  <span className="text-[11px] font-medium text-emerald-400">{botConfig.botName} كيفكر ويكتب لك...</span>
                   <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
                   <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
                   <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-bounce"></span>
