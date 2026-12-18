@@ -14,7 +14,8 @@ import {
   fetchSettingsFromSupabase,
   saveSettingsToSupabase,
   uploadAndSyncMediaSettings,
-  mapSupabaseToOrder
+  mapSupabaseToOrder,
+  fetchOrdersFromSupabase
 } from '../lib/supabase';
 import {
   apiAdminBootstrap,
@@ -427,6 +428,15 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setHasGeminiKey(Boolean(adminData.hasGeminiKey));
       if (Array.isArray(adminData.reviews)) {
         setReviews(adminData.reviews);
+      }
+    } else {
+      try {
+        const directOrders = await fetchOrdersFromSupabase();
+        if (directOrders && Array.isArray(directOrders)) {
+          setOrders(directOrders);
+        }
+      } catch (err) {
+        console.warn('Direct orders fallback warning:', err);
       }
     }
 

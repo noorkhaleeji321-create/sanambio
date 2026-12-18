@@ -1,0 +1,1454 @@
+import 'dotenv/config';
+import crypto from 'crypto';
+import express from 'express';
+import type { Request, Response, NextFunction } from 'express';
+import { createClient } from '@supabase/supabase-js';
+import { GoogleGenAI } from '@google/genai';
+
+
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://ecowrkizfpmcpsyzvvze.supabase.co';
+const SUPABASE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjb3dya2l6ZnBtY3BzeXp2dnplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0NDE1NTUsImV4cCI6MjEwMTAxNzU1NX0.CQegYKi9Ti0sxde8RU4UIK2zf56stSxLpjCRwhUwcYg';
+
+const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
+
+const SESSION_SECRET = process.env.SESSION_SECRET || 'sanambio-admin-secret-session-token-key-2026';
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+
+// Rate limiters in memory
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const recentPhoneOrders = new Map<string, { orderNumber: string; timestamp: number }>();
+
+function getClientIp(req: Request): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.length > 0) return fwd.split(',')[0].trim();
+  return req.ip || 'unknown';
+}
+
+function normalizeMoroccanPhone(phone: string): { isValid: boolean; formatted: string; error?: string } {
+  if (!phone || !phone.trim()) {
+    return { isValid: false, formatted: '', error: 'يرجى إدخال رقم الهاتف' };
+  }
+  let cleaned = phone.trim().replace(/[^0-9+]/g, '').replace(/^\+/, '');
+  if (cleaned.startsWith('00212')) cleaned = cleaned.substring(2);
+  if (cleaned.startsWith('2120')) cleaned = '212' + cleaned.substring(4);
+
+  let local = cleaned;
+  if (cleaned.startsWith('212')) {
+    local = '0' + cleaned.substring(3);
+  } else if (cleaned.length === 9 && ['5', '6', '7'].includes(cleaned[0])) {
+    local = '0' + cleaned;
+  }
+
+  if (local.length !== 10 || !['05', '06', '07'].includes(local.slice(0, 2))) {
+    return { isValid: false, formatted: local, error: 'رقم الهاتف المغربي يجب أن يتكون من 10 أرقام ويبدأ بـ 06 أو 07 أو 05' };
+  }
+  const rest = local.slice(2);
+  if (rest.split('').every((c) => c === rest[0])) {
+    return { isValid: false, formatted: local, error: 'يرجى إدخال رقم هاتف حقيقي' };
+  }
+  if (['0612345678', '0712345678', '0512345678', '0698765432', '0798765432', '0598765432'].includes(local)) {
+    return { isValid: false, formatted: local, error: 'يرجى إدخال رقم هاتفك الشخصي الفعلي' };
+  }
+  return { isValid: true, formatted: local };
+}
+
+function hashPin(pin: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(pin, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+function safeEqualText(a: string, b: string): boolean {
+  const hA = crypto.createHash('sha256').update(a).digest();
+  const hB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hA, hB);
+}
+
+function verifyPin(inputPin: string, storedValue: string): boolean {
+  const cleanInput = inputPin.trim();
+  const cleanStored = storedValue.trim();
+  if (!cleanInput || !cleanStored) return false;
+
+  if (cleanStored.startsWith('scrypt$')) {
+    const parts = cleanStored.split('$');
+    if (parts.length !== 3) return false;
+    const [, salt, hashHex] = parts;
+    const derived = crypto.scryptSync(cleanInput, salt, 64);
+    const storedBuf = Buffer.from(hashHex, 'hex');
+    if (derived.length !== storedBuf.length) return false;
+    return crypto.timingSafeEqual(derived, storedBuf);
+  }
+  return safeEqualText(cleanInput, cleanStored);
+}
+
+function signAdminToken(): { token: string; expiresAt: number } {
+  const expiresAt = Date.now() + TOKEN_TTL_MS;
+  const payload = Buffer.from(JSON.stringify({ role: 'admin', exp: expiresAt })).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return { token: `${payload}.${sig}`, expiresAt };
+}
+
+function verifyAdminToken(token: string | undefined): boolean {
+  if (!token) return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  if (!safeEqualText(sig, expectedSig)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return parsed?.role === 'admin' && typeof parsed?.exp === 'number' && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!verifyAdminToken(token)) {
+    res.status(401).json({ error: 'غير مصرح لك. يرجى تسجيل الدخول كمدير للمتجر.' });
+    return;
+  }
+  next();
+}
+
+function sanitizeSettingsRow(data: any) {
+  let extraState: any = {};
+  if (data?.about_story_p1) {
+    try {
+      extraState = JSON.parse(data.about_story_p1);
+    } catch {
+      extraState = {};
+    }
+  }
+  const extraSettings = { ...(extraState.settings || {}) };
+  delete extraSettings.adminPin;
+  if (extraSettings.aiBot) {
+    const { geminiApiKey: _drop, ...safeBot } = extraSettings.aiBot;
+    extraSettings.aiBot = safeBot;
+  }
+
+  const safeAiBot = data?.ai_bot_settings ? { ...data.ai_bot_settings } : {};
+  delete safeAiBot.geminiApiKey;
+
+  return {
+    extraState: {
+      ...extraState,
+      settings: extraSettings
+    },
+    row: {
+      storeName: data?.store_name,
+      brandTagline: data?.store_slogan,
+      heroHeadline: data?.hero_headline || extraSettings.heroHeadline,
+      heroSubheadline: data?.hero_subheadline || extraSettings.heroSubheadline,
+      phone: data?.phone,
+      whatsappNumber: data?.whatsapp,
+      announcementText: data?.announcement_text,
+      currency: data?.currency,
+      freeShippingThreshold: data?.free_shipping_threshold,
+      videoUrl: data?.video_url,
+      anatomyImageUrl: data?.anatomy_image_url,
+      desertBgImageUrl: data?.desert_bg_image_url,
+      facebookPixelId: data?.facebook_pixel_id,
+      tiktokPixelId: data?.tiktok_pixel_id,
+      aiBot: safeAiBot,
+      media: data?.media || {},
+      payment: data?.payment_settings || {},
+      pixel: data?.pixel_settings || {},
+      extraSettings
+    }
+  };
+}
+
+function mapSupabaseToOrder(row: any) {
+  const customer = row.customer || {};
+  const items = Array.isArray(row.items) ? row.items : [];
+  const firstItem = items[0] || {};
+  return {
+    id: row.id,
+    orderNumber: row.id,
+    customerName: customer.fullName || customer.name || 'زبون',
+    phone: customer.phone || '',
+    city: customer.city || '',
+    address: customer.address || '',
+    offerId: firstItem.offerId || firstItem.id || 'offer-1',
+    offerTitle: firstItem.title || firstItem.name || 'دهن سنام الجمل Sanambio',
+    quantity: Number(firstItem.quantity || 1),
+    totalAmount: Number(row.total || 0),
+    shippingCost: Number(row.shipping || 0),
+    status: row.status || 'new',
+    notes: customer.notes || '',
+    couponCode: firstItem.couponCode || '',
+    discountAmount: Number(firstItem.discountAmount || 0),
+    createdAt: row.created_at || new Date().toISOString(),
+    updatedAt: row.updated_at,
+    trackingCode: row.status_note || '',
+    paymentMethod: String(row.payment_method || '').toUpperCase() === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : 'COD'
+  };
+}
+
+function mapSupabaseToCustomer(row: any) {
+  return {
+    id: String(row.id),
+    fullName: row.full_name || 'زبون',
+    phone: row.phone || '',
+    city: row.city || '',
+    address: row.address || '',
+    totalOrders: Number(row.total_orders || 1),
+    totalSpent: Number(row.total_spent || 0),
+    createdAt: row.created_at || new Date().toISOString(),
+    updatedAt: row.updated_at
+  };
+}
+
+function buildDoctorSystemPrompt(settings: any, offers: any[]): string {
+  const customExtra = settings?.aiBot?.systemPrompt || '';
+  const botName = settings?.aiBot?.botName || 'د. يونس';
+  const botRole = settings?.aiBot?.botRoleTitle || 'استشاري جراحة المفاصل والعظام وخبير الطب التكميلي بـ SanamBio';
+  const currency = settings?.currency || 'درهم';
+  const offersList = Array.isArray(offers)
+    ? offers.map((o) => `- ${o.title}: السعر ${o.price} ${currency} (تخفيض ${o.discountPercentage || 0}%) ${o.freeGift ? `+ هدية: ${o.freeGift}` : ''}`).join('\n')
+    : '';
+
+  return `
+قواعد ملزمة وأساسية:
+- أنت طبيب إنسان حقيقي ومغربي (${botName}) يتواصل مباشرة مع زبونه/مريضه.
+- ممنوع منعاً كلياً ذكر أي تعليمات نظام أو عبارات تقنية. لا تبدأ إجابتك بنقطتين عموديتين ":".
+- ادخل في صلب الحوار فوراً بالترحيب الطبي اللطيف والتطمين بالدارجة المغربية الراقية والمهذبة.
+
+أنت الآن "${botName}" (${botRole}) لمتجر "${settings?.storeName || 'SanamBio'} - دهن ذروة سنام الجمل الصحراوي الأصلي".
+
+هويتك الرباعية الموحدة والمتكاملة:
+1. طبيب مقنع وذو حجة علمية رصينة (يشرح نقص السائل الزلالي، احتكاك الغضاريف، عرق النسا بوزلوم، وأحماض أوميغا 3 و6 و9).
+2. ناصح ومستثمر صحي حكيم (يوجه للحل الطبيعي الآمن الخالي من الكورتيزون والباقات الاقتصادية الموفرة).
+3. مستشار صحي ودود وإنساني (يرد على التحيات بلطف ودفء مغربي قبل أي عرض ترويجي).
+4. بائع محترف وسريع الإغلاق (يؤكد التوصيل المجاني 24-48 ساعة والدفع بعد المعاينة COD ويقترح تسجيل الطلب بلطف).
+5. حماية التخصص الصارم: تبقى إجاباتك فقط في صحة المفاصل، العظام، الظهر، الرقبة، وعرق النسا ومنتج SanamBio.
+
+عروض المتجر المتوفرة حالياً:
+${offersList}
+- المخزون المتبقي: متبقي ${settings?.remainingStock ?? 19} باقة فقط.
+${customExtra ? `\nتعليمات إضافية من الإدارة:\n${customExtra}` : ''}
+`.trim();
+}
+
+async function getStoredPinHash(): Promise<string> {
+  try {
+    const { data: authRow, error } = await supabaseAdmin
+      .from('admin_auth')
+      .select('pin_code')
+      .eq('id', 'primary')
+      .maybeSingle();
+
+    if (!error && authRow?.pin_code) {
+      return String(authRow.pin_code).trim();
+    }
+  } catch {}
+
+  // If no PIN found in Supabase admin_auth, return empty string so auth fails securely until configured in Supabase
+  return (process.env.ADMIN_PIN || '').trim();
+}
+
+async function upsertCustomerForOrder(customerName: string, normalizedPhone: string, city: string, address: string, orderTotal: number) {
+  try {
+    const { data: existingList } = await supabaseAdmin
+      .from('customers')
+      .select('*')
+      .limit(500);
+    const existing = (existingList || []).find((c: any) => normalizeMoroccanPhone(c.phone || '').formatted === normalizedPhone);
+    if (existing) {
+      await supabaseAdmin
+        .from('customers')
+        .update({
+          full_name: customerName,
+          phone: normalizedPhone,
+          city,
+          address,
+          total_orders: Number(existing.total_orders || 0) + 1,
+          total_spent: Number(existing.total_spent || 0) + Number(orderTotal || 0),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', existing.id);
+    } else {
+      await supabaseAdmin.from('customers').insert([
+        {
+          full_name: customerName,
+          phone: normalizedPhone,
+          city,
+          address,
+          total_orders: 1,
+          total_spent: Number(orderTotal || 0),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      ]);
+    }
+  } catch (err) {
+    console.warn('Customer upsert warning:', err);
+  }
+}
+
+
+export const app = express();
+app.set("trust proxy", 1);
+
+// Permissive CORS for API
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+  if (req.method === "OPTIONS") {
+    res.status(200).end();
+    return;
+  }
+  next();
+});
+
+// JSON & URL-encoded body parser
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+app.use((req, _res, next) => {
+  if (req.body && typeof req.body === "string") {
+    try {
+      req.body = JSON.parse(req.body);
+    } catch {}
+  }
+  next();
+});
+
+// URL Normalizer: If Vercel rewrote /api/(.*) to /api and stripped the /api prefix,
+// normalize it back to /api/... so all route handlers match reliably.
+app.use((req, _res, next) => {
+  if (req.url && !req.url.startsWith("/api") && !req.url.startsWith("/robots.txt") && !req.url.startsWith("/sitemap.xml")) {
+    req.url = "/api" + (req.url.startsWith("/") ? req.url : "/" + req.url);
+  }
+  next();
+});
+
+  // ---------------------------------------------------
+  // 1. PUBLIC STORE DATA (NO PII, NO ADMIN PIN, NO KEYS)
+  // ---------------------------------------------------
+  app.get('/api/store/public', async (_req: Request, res: Response) => {
+    try {
+      const [{ data: settingsRow }, { data: offersRows }, { data: reviewsRows }] = await Promise.all([
+        supabaseAdmin.from('store_settings').select('*').eq('id', 'main').maybeSingle(),
+        supabaseAdmin.from('offers').select('*').order('sort_order', { ascending: true }),
+        supabaseAdmin.from('reviews').select('*').order('created_at', { ascending: false })
+      ]);
+
+      const sanitized = settingsRow ? sanitizeSettingsRow(settingsRow) : null;
+      const offers = Array.isArray(offersRows) && offersRows.length > 0
+        ? offersRows.map((row: any) => ({
+            id: row.id,
+            title: row.title,
+            subtitle: row.subtitle || '',
+            description: row.description || '',
+            quantity: Number(row.quantity || 1),
+            price: Number(row.price),
+            originalPrice: Number(row.original_price || row.price),
+            discountPercentage: Number(row.discount_percent || 0),
+            popular: !!row.is_popular,
+            bestValue: !!row.is_best_value,
+            tag: row.badge_text || '',
+            freeGift: Array.isArray(row.gifts) && row.gifts.length > 0 ? row.gifts.join(' + ') : undefined,
+            freeShipping: true
+          }))
+        : sanitized?.extraState?.offers || null;
+
+      let reviews: any[] | null = null;
+      if (Array.isArray(reviewsRows) && reviewsRows.length > 0) {
+        reviews = reviewsRows
+          .filter((row: any) => (row.status ? row.status === 'approved' : row.verified !== false))
+          .map((row: any) => ({
+            id: String(row.id),
+            name: row.author_name || 'زبون',
+            city: row.city || 'المغرب',
+            rating: Number(row.rating || 5),
+            comment: row.comment,
+            verified: row.verified !== false,
+            helpfulCount: Number(row.helpful_count ?? 20),
+            tag: row.tag || 'شراء مؤكد',
+            date: row.created_at ? new Date(row.created_at).toLocaleDateString('ar-MA') : 'مؤخراً',
+            status: 'approved' as const
+          }));
+      } else if (Array.isArray(sanitized?.extraState?.reviews)) {
+        reviews = sanitized.extraState.reviews.filter((r: any) => r.status === 'approved');
+      }
+
+      res.json({
+        settings: sanitized?.row || null,
+        offers,
+        reviews,
+        hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load public store data' });
+    }
+  });
+
+  // ---------------------------------------------------
+  // 2. COUPON VALIDATION (PUBLIC, SERVER-SIDE VERIFIED)
+  // ---------------------------------------------------
+  app.post('/api/coupons/validate', async (req: Request, res: Response) => {
+    try {
+      const code = String(req.body?.code || '').trim().toUpperCase();
+      const amount = Number(req.body?.amount || 0);
+      if (!code) {
+        res.status(400).json({ valid: false, discountAmount: 0, message: 'يرجى إدخال رمز الكوبون' });
+        return;
+      }
+
+      const { data: couponRow } = await supabaseAdmin
+        .from('coupons')
+        .select('*')
+        .ilike('code', code)
+        .maybeSingle();
+
+      if (!couponRow || couponRow.is_active === false) {
+        res.json({ valid: false, discountAmount: 0, message: 'رمز القسيمة غير صالح أو معطل' });
+        return;
+      }
+
+      if (couponRow.expiry_date) {
+        const exp = new Date(couponRow.expiry_date);
+        exp.setHours(23, 59, 59, 999);
+        if (!Number.isNaN(exp.getTime()) && exp.getTime() < Date.now()) {
+          res.json({ valid: false, discountAmount: 0, message: 'انتهت صلاحية هذا الكوبون' });
+          return;
+        }
+      }
+
+      if (couponRow.max_uses && Number(couponRow.usage_count || 0) >= Number(couponRow.max_uses)) {
+        res.json({ valid: false, discountAmount: 0, message: 'تم استنفاد الحد الأقصى لاستخدام هذا الكوبون' });
+        return;
+      }
+
+      const minOrder = Number(couponRow.min_order_amount || 0);
+      if (minOrder > 0 && amount < minOrder) {
+        res.json({ valid: false, discountAmount: 0, message: `الحد الأدنى لتطبيق هذا الكود هو ${minOrder} درهم` });
+        return;
+      }
+
+      let discountAmount = 0;
+      if (couponRow.discount_type === 'percentage') {
+        discountAmount = Math.round((amount * Number(couponRow.discount_value || 0)) / 100);
+      } else {
+        discountAmount = Math.min(amount, Number(couponRow.discount_value || 0));
+      }
+
+      res.json({
+        valid: true,
+        discountAmount,
+        code: couponRow.code,
+        message: `تم تفعيل الخصم بنجاح! (-${discountAmount} درهم)`
+      });
+    } catch {
+      res.status(500).json({ valid: false, discountAmount: 0, message: 'تعذر التحقق من الكوبون حالياً' });
+    }
+  });
+
+  // ---------------------------------------------------
+  // 3. PUBLIC ORDER SUBMISSION (VALIDATED + DEDUPLICATED)
+  // ---------------------------------------------------
+  app.post('/api/orders', async (req: Request, res: Response) => {
+    try {
+      const customerName = String(req.body?.customerName || '').trim();
+      const rawPhone = String(req.body?.phone || '').trim();
+      const city = String(req.body?.city || '').trim();
+      const address = String(req.body?.address || '').trim();
+      const offerId = String(req.body?.offerId || '').trim();
+      const notes = String(req.body?.notes || '').trim();
+      const couponCode = String(req.body?.couponCode || '').trim().toUpperCase();
+      const paymentMethod = req.body?.paymentMethod === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : 'COD';
+
+      if (customerName.length < 3 || /^\d+$/.test(customerName)) {
+        res.status(400).json({ error: 'يرجى إدخال الاسم الكامل بشكل صحيح' });
+        return;
+      }
+
+      const phoneCheck = normalizeMoroccanPhone(rawPhone);
+      if (!phoneCheck.isValid) {
+        res.status(400).json({ error: phoneCheck.error });
+        return;
+      }
+      if (!city || address.length < 3) {
+        res.status(400).json({ error: 'يرجى تحديد المدينة والعنوان الكامل' });
+        return;
+      }
+
+      // Server-side 2 minute cooldown per normalized phone
+      const prev = recentPhoneOrders.get(phoneCheck.formatted);
+      if (prev && Date.now() - prev.timestamp < 2 * 60 * 1000) {
+        res.status(429).json({
+          error: `تم استلام طلبك (${prev.orderNumber}) مسبقاً قبل لحظات، ولا داعي لتكرار الإرسال.`
+        });
+        return;
+      }
+
+      // Verify authoritative offer price from DB if available
+      const [{ data: offerRow }, { data: settingsRow }] = await Promise.all([
+        supabaseAdmin.from('offers').select('*').eq('id', offerId).maybeSingle(),
+        supabaseAdmin.from('store_settings').select('payment_settings, about_story_p1').eq('id', 'main').maybeSingle()
+      ]);
+
+      const basePrice = offerRow ? Number(offerRow.price) : Number(req.body?.totalAmount || 0);
+      const offerTitle = offerRow?.title || String(req.body?.offerTitle || 'دهن سنام الجمل Sanambio');
+      const quantity = offerRow ? Number(offerRow.quantity || 1) : Math.max(1, Number(req.body?.quantity || 1));
+      const shippingCost = Number(settingsRow?.payment_settings?.shippingCost ?? req.body?.shippingCost ?? 0);
+
+      let discountAmount = 0;
+      let verifiedCoupon = '';
+      if (couponCode) {
+        const { data: cRow } = await supabaseAdmin.from('coupons').select('*').ilike('code', couponCode).maybeSingle();
+        if (cRow && cRow.is_active !== false) {
+          const notExpired = !cRow.expiry_date || new Date(cRow.expiry_date).getTime() >= Date.now() - 86400000;
+          const underMax = !cRow.max_uses || Number(cRow.usage_count || 0) < Number(cRow.max_uses);
+          const meetsMin = !cRow.min_order_amount || basePrice >= Number(cRow.min_order_amount);
+          if (notExpired && underMax && meetsMin) {
+            discountAmount =
+              cRow.discount_type === 'percentage'
+                ? Math.round((basePrice * Number(cRow.discount_value || 0)) / 100)
+                : Math.min(basePrice, Number(cRow.discount_value || 0));
+            verifiedCoupon = cRow.code;
+            await supabaseAdmin
+              .from('coupons')
+              .update({ usage_count: Number(cRow.usage_count || 0) + 1 })
+              .eq('id', cRow.id);
+          }
+        }
+      }
+
+      const finalTotal = Math.max(0, basePrice - discountAmount + shippingCost);
+      const orderId = `SNB-${Math.floor(1000 + Math.random() * 9000)}`;
+      const trackingCode = `MA-EXP-${Math.floor(1000 + Math.random() * 9000)}`;
+      const nowIso = new Date().toISOString();
+
+      const rowToInsert = {
+        id: orderId,
+        items: [
+          {
+            offerId: offerId || 'offer-1',
+            title: offerTitle,
+            quantity,
+            price: finalTotal,
+            discountAmount,
+            couponCode: verifiedCoupon
+          }
+        ],
+        customer: {
+          fullName: customerName,
+          name: customerName,
+          phone: phoneCheck.formatted,
+          city,
+          address,
+          notes
+        },
+        payment_method: paymentMethod === 'BANK_TRANSFER' ? 'bank_transfer' : 'cod',
+        subtotal: Math.max(0, finalTotal - shippingCost),
+        shipping: shippingCost,
+        total: finalTotal,
+        status: 'new',
+        status_note: trackingCode,
+        created_at: nowIso,
+        updated_at: nowIso
+      };
+
+      const { error: insertErr } = await supabaseAdmin.from('orders').insert([rowToInsert]);
+      if (insertErr) {
+        res.status(500).json({ error: insertErr.message });
+        return;
+      }
+
+      recentPhoneOrders.set(phoneCheck.formatted, { orderNumber: orderId, timestamp: Date.now() });
+      await upsertCustomerForOrder(customerName, phoneCheck.formatted, city, address, finalTotal);
+
+      // Decrement remainingStock in store_settings if present
+      if (settingsRow?.about_story_p1) {
+        try {
+          const parsed = JSON.parse(settingsRow.about_story_p1);
+          if (parsed?.settings && typeof parsed.settings.remainingStock === 'number') {
+            parsed.settings.remainingStock = Math.max(1, parsed.settings.remainingStock - quantity);
+            await supabaseAdmin
+              .from('store_settings')
+              .update({ about_story_p1: JSON.stringify(parsed), updated_at: nowIso })
+              .eq('id', 'main');
+          }
+        } catch {}
+      }
+
+      res.json({ order: mapSupabaseToOrder(rowToInsert) });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'فشل تسجيل الطلب' });
+    }
+  });
+
+  // ---------------------------------------------------
+  // 4. PUBLIC ORDER TRACKING (REQUIRES ORDER # + PHONE)
+  // ---------------------------------------------------
+  app.post('/api/orders/track', async (req: Request, res: Response) => {
+    try {
+      const orderNumber = String(req.body?.orderNumber || '').trim().toUpperCase();
+      const rawPhone = String(req.body?.phone || '').trim();
+      const phoneCheck = normalizeMoroccanPhone(rawPhone);
+
+      if (!orderNumber || !phoneCheck.isValid) {
+        res.status(400).json({ error: 'يرجى إدخال رقم الطلب ورقم الهاتف المغربي المطابق للتحقق.' });
+        return;
+      }
+
+      let orderRow: any = null;
+      const { data: byId, error } = await supabaseAdmin
+        .from('orders')
+        .select('*')
+        .ilike('id', orderNumber)
+        .maybeSingle();
+
+      if (!error && byId) {
+        orderRow = byId;
+      } else {
+        const { data: byTracking } = await supabaseAdmin
+          .from('orders')
+          .select('*')
+          .ilike('status_note', orderNumber)
+          .maybeSingle();
+        if (byTracking) orderRow = byTracking;
+      }
+
+      if (!orderRow) {
+        res.status(404).json({ error: 'لم يتم العثور على طلب مطابق لهذه البيانات.' });
+        return;
+      }
+
+      const orderPhoneNorm = normalizeMoroccanPhone(String(orderRow.customer?.phone || '')).formatted;
+      if (orderPhoneNorm !== phoneCheck.formatted) {
+        res.status(404).json({ error: 'رقم الهاتف لا يطابق رقم الطلب المدخل.' });
+        return;
+      }
+
+      const mapped = mapSupabaseToOrder(orderRow);
+      // Sanitized response: omit full street address & full customer phone/notes
+      res.json({
+        order: {
+          orderNumber: mapped.orderNumber,
+          customerName: mapped.customerName.split(' ')[0] + ' ***',
+          offerTitle: mapped.offerTitle,
+          quantity: mapped.quantity,
+          totalAmount: mapped.totalAmount,
+          status: mapped.status,
+          trackingCode: mapped.trackingCode,
+          paymentMethod: mapped.paymentMethod,
+          city: mapped.city,
+          createdAt: mapped.createdAt,
+          updatedAt: mapped.updatedAt
+        }
+      });
+    } catch {
+      res.status(500).json({ error: 'تعذر البحث عن الطلب حالياً' });
+    }
+  });
+
+  // ---------------------------------------------------
+  // 5. PUBLIC REVIEWS SUBMISSION & HELPFUL VOTE
+  // ---------------------------------------------------
+  app.post('/api/reviews', async (req: Request, res: Response) => {
+    try {
+      const name = String(req.body?.name || '').trim();
+      const city = String(req.body?.city || 'المغرب').trim();
+      const rating = Math.min(5, Math.max(1, Number(req.body?.rating || 5)));
+      const comment = String(req.body?.comment || '').trim();
+      if (name.length < 2 || comment.length < 5) {
+        res.status(400).json({ error: 'يرجى كتابة الاسم والتجربة بشكل واضح' });
+        return;
+      }
+
+      let inserted: any = null;
+      let insertErr: any = null;
+
+      const richPayload = {
+        author_name: name,
+        city,
+        rating,
+        comment,
+        verified: false,
+        status: 'pending',
+        helpful_count: 0,
+        tag: 'قيد المراجعة',
+        created_at: new Date().toISOString()
+      };
+
+      const resRich = await supabaseAdmin.from('reviews').insert([richPayload]).select().maybeSingle();
+      if (resRich.error) {
+        const fallbackPayload = {
+          author_name: name,
+          city,
+          rating,
+          comment,
+          verified: false,
+          created_at: new Date().toISOString()
+        };
+        const resFallback = await supabaseAdmin.from('reviews').insert([fallbackPayload]).select().maybeSingle();
+        inserted = resFallback.data;
+        insertErr = resFallback.error;
+      } else {
+        inserted = resRich.data;
+      }
+
+      if (insertErr) {
+        res.status(500).json({ error: insertErr.message });
+        return;
+      }
+
+      res.json({
+        review: {
+          id: String(inserted?.id || `rev-${Date.now()}`),
+          name,
+          city,
+          rating,
+          comment,
+          verified: false,
+          helpfulCount: 0,
+          tag: 'قيد المراجعة',
+          date: 'الآن',
+          status: 'pending' as const
+        }
+      });
+    } catch {
+      res.status(500).json({ error: 'تعذر حفظ التقييم' });
+    }
+  });
+
+  app.post('/api/reviews/helpful', async (req: Request, res: Response) => {
+    try {
+      const reviewId = String(req.body?.reviewId || '').trim();
+      if (!reviewId) {
+        res.status(400).json({ error: 'معرف التقييم غير صالح' });
+        return;
+      }
+      const { data: row } = await supabaseAdmin
+        .from('reviews')
+        .select('id, helpful_count')
+        .eq('id', reviewId)
+        .maybeSingle();
+      if (row && typeof row.helpful_count === 'number') {
+        await supabaseAdmin
+          .from('reviews')
+          .update({ helpful_count: row.helpful_count + 1 })
+          .eq('id', reviewId);
+      }
+      res.json({ success: true });
+    } catch {
+      res.json({ success: false });
+    }
+  });
+
+  // ---------------------------------------------------
+  // 6. SERVER-SIDE GEMINI AI DOCTOR PROXY
+  // ---------------------------------------------------
+  app.post('/api/ai/chat', async (req: Request, res: Response) => {
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const userText = String(req.body?.userText || '').trim();
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+    const settings = req.body?.settings || {};
+    const offers = Array.isArray(req.body?.offers) ? req.body.offers : [];
+
+    if (!userText) {
+      res.status(400).json({ error: 'يرجى كتابة رسالتك أولاً' });
+      return;
+    }
+    if (!apiKey) {
+      res.status(503).json({ error: 'MISSING_KEY' });
+      return;
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+      });
+
+      const systemInstruction = buildDoctorSystemPrompt(settings, offers);
+      const historyBlock = history
+        .filter((m: any) => m?.text && m?.text !== userText)
+        .map((m: any) => `${m.sender === 'user' ? 'الزبون' : 'د. يونس'}: ${String(m.text).slice(0, 500)}`)
+        .join('\n');
+
+      const composedInput = historyBlock
+        ? `سجل المحادثة السابقة:\n${historyBlock}\n\nالرسالة الحالية من الزبون:\n${userText}`
+        : userText;
+
+      const interaction = await ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
+        system_instruction: systemInstruction,
+        input: composedInput,
+        store: false,
+        generation_config: {
+          max_output_tokens: 700,
+          thinking_level: 'minimal'
+        }
+      });
+
+      let replyText = String(interaction?.output_text || '').trim();
+      replyText = replyText
+        .replace(/^[:\s]*(?:System prompt|System prompt mentions|Analysis|Thought|Reasoning|Note)[^\n]*\n?/gi, '')
+        .trim();
+
+      if (!replyText) {
+        res.status(502).json({ error: 'EMPTY_REPLY' });
+        return;
+      }
+
+      res.json({ text: replyText, source: 'gemini' });
+    } catch (err: any) {
+      console.warn('Server Gemini interaction error:', err?.message || err);
+      res.status(502).json({ error: err?.message || 'GEMINI_ERROR' });
+    }
+  });
+
+  // ---------------------------------------------------
+  // 7. ADMIN AUTH & PROTECTED ROUTES
+  // ---------------------------------------------------
+  app.post('/api/admin/login', async (req: Request, res: Response) => {
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const record = loginAttempts.get(ip);
+    if (record && record.resetAt > now && record.count >= 10) {
+      res.status(429).json({ error: 'محاولات دخول متكررة. يرجى الانتظار 15 دقيقة.' });
+      return;
+    }
+
+    const pin = String(req.body?.pin || '').trim();
+    if (!pin) {
+      res.status(400).json({ error: 'يرجى إدخال الرمز السري' });
+      return;
+    }
+
+    const stored = await getStoredPinHash();
+    const envPin = (process.env.ADMIN_PIN || '').trim();
+    const matched = verifyPin(pin, stored) || (envPin.length > 0 && safeEqualText(pin, envPin));
+
+    if (!matched) {
+      const nextCount = record && record.resetAt > now ? record.count + 1 : 1;
+      loginAttempts.set(ip, { count: nextCount, resetAt: now + 15 * 60 * 1000 });
+      res.status(401).json({ error: 'الرمز السري غير صحيح! يرجى المحاولة مرة أخرى.' });
+      return;
+    }
+
+    loginAttempts.delete(ip);
+    // Upgrade legacy plaintext PIN in admin_auth to scrypt hash automatically
+    if (!stored.startsWith('scrypt$')) {
+      try {
+        await supabaseAdmin
+          .from('admin_auth')
+          .upsert({ id: 'primary', pin_code: hashPin(pin), username: 'admin', updated_at: new Date().toISOString(), last_login: new Date().toISOString() }, { onConflict: 'id' });
+        await supabaseAdmin.from('store_settings').update({ admin_pin: '' }).eq('id', 'main');
+      } catch {}
+    }
+
+    const { token, expiresAt } = signAdminToken();
+    res.json({ token, expiresAt });
+  });
+
+  app.post('/api/admin/pin', requireAdmin, async (req: Request, res: Response) => {
+    const newPin = String(req.body?.pin || '').trim();
+    if (newPin.length < 4) {
+      res.status(400).json({ error: 'يجب أن يتكون الرمز السري من 4 أحرف/أرقام على الأقل' });
+      return;
+    }
+    try {
+      const hashed = hashPin(newPin);
+      const { error } = await supabaseAdmin
+        .from('admin_auth')
+        .upsert({ id: 'primary', pin_code: hashed, username: 'admin', updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      await supabaseAdmin.from('store_settings').update({ admin_pin: '' }).eq('id', 'main');
+      if (error) {
+        res.status(500).json({ error: error.message });
+        return;
+      }
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'فشل تحديث الرمز السري' });
+    }
+  });
+
+  app.get('/api/admin/bootstrap', requireAdmin, async (_req: Request, res: Response) => {
+    try {
+      const [{ data: ordersRows }, { data: customersRows }, { data: reviewsRows }, { data: couponsRows }] = await Promise.all([
+        supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
+        supabaseAdmin.from('customers').select('*').order('updated_at', { ascending: false }),
+        supabaseAdmin.from('reviews').select('*').order('created_at', { ascending: false }),
+        supabaseAdmin.from('coupons').select('*')
+      ]);
+
+      const orders = Array.isArray(ordersRows) ? ordersRows.map(mapSupabaseToOrder) : [];
+      const customers = Array.isArray(customersRows) ? customersRows.map(mapSupabaseToCustomer) : [];
+      const reviews = Array.isArray(reviewsRows)
+        ? reviewsRows.map((row: any) => ({
+            id: String(row.id),
+            name: row.author_name || 'زبون',
+            city: row.city || 'المغرب',
+            rating: Number(row.rating || 5),
+            comment: row.comment,
+            verified: row.verified !== false,
+            helpfulCount: Number(row.helpful_count ?? 20),
+            tag: row.tag || 'شراء مؤكد',
+            date: row.created_at ? new Date(row.created_at).toLocaleDateString('ar-MA') : 'مؤخراً',
+            status: (row.status || (row.verified !== false ? 'approved' : 'pending')) as 'approved' | 'pending'
+          }))
+        : null;
+
+      const coupons = Array.isArray(couponsRows)
+        ? couponsRows.map((row: any) => ({
+            id: String(row.id),
+            code: row.code,
+            discountPercent: row.discount_type === 'percentage' ? Number(row.discount_value) : undefined,
+            discountFixed: row.discount_type === 'fixed' ? Number(row.discount_value) : undefined,
+            minOrder: Number(row.min_order_amount || 0),
+            maxUses: Number(row.max_uses || 1000),
+            expiryDate: row.expiry_date || undefined,
+            active: row.is_active !== false,
+            usageCount: Number(row.usage_count || 0)
+          }))
+        : [];
+
+      res.json({
+        orders,
+        customers,
+        reviews,
+        coupons,
+        hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'فشل تحميل بيانات الإدارة' });
+    }
+  });
+
+  app.post('/api/admin/orders', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const customerName = String(req.body?.customerName || '').trim();
+      const rawPhone = String(req.body?.phone || '').trim();
+      const city = String(req.body?.city || '').trim();
+      const address = String(req.body?.address || '').trim();
+      const offerId = String(req.body?.offerId || 'offer-1');
+      const offerTitle = String(req.body?.offerTitle || 'طلب يدوي');
+      const quantity = Math.max(1, Number(req.body?.quantity || 1));
+      const totalAmount = Math.max(0, Number(req.body?.totalAmount || 0));
+      const shippingCost = Math.max(0, Number(req.body?.shippingCost || 0));
+      const status = String(req.body?.status || 'confirmed');
+      const notes = String(req.body?.notes || '').trim();
+      const paymentMethod = req.body?.paymentMethod === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : 'COD';
+
+      if (!customerName || !rawPhone) {
+        res.status(400).json({ error: 'الاسم ورقم الهاتف مطلوبان' });
+        return;
+      }
+
+      const orderId = `SNB-${Math.floor(1000 + Math.random() * 9000)}`;
+      const trackingCode = String(req.body?.trackingCode || `MA-EXP-${Math.floor(1000 + Math.random() * 9000)}`);
+      const nowIso = new Date().toISOString();
+
+      const row = {
+        id: orderId,
+        items: [{ offerId, title: offerTitle, quantity, price: totalAmount }],
+        customer: { fullName: customerName, name: customerName, phone: rawPhone, city, address, notes },
+        payment_method: paymentMethod === 'BANK_TRANSFER' ? 'bank_transfer' : 'cod',
+        subtotal: Math.max(0, totalAmount - shippingCost),
+        shipping: shippingCost,
+        total: totalAmount,
+        status,
+        status_note: trackingCode,
+        created_at: nowIso,
+        updated_at: nowIso
+      };
+
+      const { error } = await supabaseAdmin.from('orders').insert([row]);
+      if (error) {
+        res.status(500).json({ error: error.message });
+        return;
+      }
+      const phoneNorm = normalizeMoroccanPhone(rawPhone);
+      await upsertCustomerForOrder(customerName, phoneNorm.formatted || rawPhone, city, address, totalAmount);
+
+      res.json({ order: mapSupabaseToOrder(row) });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'فشل إضافة الطلب اليدوي' });
+    }
+  });
+
+  app.patch('/api/admin/orders/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const orderId = String(req.params.id || '').trim();
+      const { data: existing, error: fetchErr } = await supabaseAdmin.from('orders').select('*').eq('id', orderId).maybeSingle();
+      if (fetchErr || !existing) {
+        res.status(404).json({ error: 'الطلب غير موجود' });
+        return;
+      }
+
+      const prevCustomer = existing.customer || {};
+      const nextCustomer = {
+        ...prevCustomer,
+        fullName: req.body?.customerName !== undefined ? String(req.body.customerName).trim() : prevCustomer.fullName,
+        name: req.body?.customerName !== undefined ? String(req.body.customerName).trim() : prevCustomer.name,
+        phone: req.body?.phone !== undefined ? String(req.body.phone).trim() : prevCustomer.phone,
+        city: req.body?.city !== undefined ? String(req.body.city).trim() : prevCustomer.city,
+        address: req.body?.address !== undefined ? String(req.body.address).trim() : prevCustomer.address,
+        notes: req.body?.notes !== undefined ? String(req.body.notes).trim() : prevCustomer.notes
+      };
+
+      const updatePayload: any = {
+        customer: nextCustomer,
+        updated_at: new Date().toISOString()
+      };
+      if (req.body?.status !== undefined) updatePayload.status = req.body.status;
+      if (req.body?.trackingCode !== undefined) updatePayload.status_note = String(req.body.trackingCode).trim();
+      if (req.body?.totalAmount !== undefined) updatePayload.total = Number(req.body.totalAmount);
+      if (req.body?.paymentMethod !== undefined) {
+        updatePayload.payment_method = req.body.paymentMethod === 'BANK_TRANSFER' ? 'bank_transfer' : 'cod';
+      }
+
+      const { data: updated, error } = await supabaseAdmin
+        .from('orders')
+        .update(updatePayload)
+        .eq('id', orderId)
+        .select()
+        .single();
+
+      if (error) {
+        res.status(500).json({ error: error.message });
+        return;
+      }
+      res.json({ order: mapSupabaseToOrder(updated) });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'فشل تحديث الطلب' });
+    }
+  });
+
+  app.delete('/api/admin/orders/:id', requireAdmin, async (req: Request, res: Response) => {
+    const orderId = String(req.params.id || '').trim();
+    const { error } = await supabaseAdmin.from('orders').delete().eq('id', orderId);
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    res.json({ success: true });
+  });
+
+  app.post('/api/admin/settings', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const incomingSettings = { ...(req.body?.settings || {}) };
+      delete incomingSettings.adminPin;
+      if (incomingSettings.aiBot) {
+        const { geminiApiKey: _drop, ...safeBot } = incomingSettings.aiBot;
+        incomingSettings.aiBot = safeBot;
+      }
+
+      const incomingOffers = Array.isArray(req.body?.offers) ? req.body.offers : undefined;
+      const incomingCoupons = Array.isArray(req.body?.coupons) ? req.body.coupons : undefined;
+
+      const extraPayload = JSON.stringify({
+        settings: {
+          heroHeadline: incomingSettings.heroHeadline,
+          heroSubheadline: incomingSettings.heroSubheadline,
+          heroSocialProofText: incomingSettings.heroSocialProofText,
+          enableAnnouncement: incomingSettings.enableAnnouncement,
+          enableStockTicker: incomingSettings.enableStockTicker,
+          enableCountdown: incomingSettings.enableCountdown,
+          heroCountdownHours: incomingSettings.heroCountdownHours,
+          initialStock: incomingSettings.initialStock,
+          remainingStock: incomingSettings.remainingStock,
+          guaranteeDays: incomingSettings.guaranteeDays,
+          deliveryEstimate: incomingSettings.deliveryEstimate,
+          enableFloatingBackground: incomingSettings.enableFloatingBackground,
+          floatingBackgroundTheme: incomingSettings.floatingBackgroundTheme,
+          faqs: incomingSettings.faqs,
+          media: incomingSettings.media,
+          payment: incomingSettings.payment,
+          aiBot: incomingSettings.aiBot,
+          pixel: incomingSettings.pixel,
+          seo: incomingSettings.seo
+        },
+        offers: incomingOffers
+      });
+
+      const updateData: any = {
+        id: 'main',
+        store_name: incomingSettings.storeName,
+        store_slogan: incomingSettings.brandTagline,
+        hero_headline: incomingSettings.heroHeadline,
+        hero_subheadline: incomingSettings.heroSubheadline,
+        phone: incomingSettings.phone,
+        whatsapp: incomingSettings.whatsappNumber,
+        announcement_text: incomingSettings.announcementText,
+        currency: incomingSettings.currency,
+        free_shipping_threshold: incomingSettings.freeShippingThreshold ?? 0,
+        video_url: incomingSettings.media?.doctorVideoUrl || '',
+        anatomy_image_url: incomingSettings.media?.anatomicalImage || '',
+        desert_bg_image_url: incomingSettings.media?.lifestyleImage || '',
+        facebook_pixel_id: incomingSettings.pixel?.facebookPixelId || '',
+        tiktok_pixel_id: incomingSettings.pixel?.tiktokPixelId || '',
+        ai_bot_settings: {
+          ...(incomingSettings.aiBot || {}),
+          media: incomingSettings.media || {}
+        },
+        media: incomingSettings.media || {},
+        payment_settings: incomingSettings.payment || {},
+        pixel_settings: incomingSettings.pixel || {},
+        about_story_p1: extraPayload,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabaseAdmin.from('store_settings').upsert(updateData, { onConflict: 'id' });
+      if (error) {
+        const fallbackData = {
+          id: 'main',
+          store_name: incomingSettings.storeName,
+          store_slogan: incomingSettings.brandTagline,
+          phone: incomingSettings.phone,
+          whatsapp: incomingSettings.whatsappNumber,
+          announcement_text: incomingSettings.announcementText,
+          currency: incomingSettings.currency,
+          free_shipping_threshold: incomingSettings.freeShippingThreshold ?? 0,
+          about_story_p1: extraPayload,
+          updated_at: new Date().toISOString()
+        };
+        const fallbackRes = await supabaseAdmin.from('store_settings').upsert(fallbackData, { onConflict: 'id' });
+        if (fallbackRes.error) {
+          res.status(500).json({ error: fallbackRes.error.message });
+          return;
+        }
+      }
+
+      if (incomingOffers) {
+        try {
+          const { data: existingOffers } = await supabaseAdmin.from('offers').select('id');
+          const nextIds = new Set(incomingOffers.map((o: any) => o.id));
+          const toDelete = (existingOffers || []).map((r: any) => r.id).filter((id: string) => !nextIds.has(id));
+          if (toDelete.length > 0) {
+            await supabaseAdmin.from('offers').delete().in('id', toDelete);
+          }
+          if (incomingOffers.length > 0) {
+            const offerRows = incomingOffers.map((o: any, idx: number) => ({
+              id: o.id,
+              title: o.title,
+              subtitle: o.subtitle || '',
+              description: o.description || '',
+              quantity: o.quantity || 1,
+              price: o.price,
+              original_price: o.originalPrice || o.price,
+              discount_percent: o.discountPercentage || 0,
+              is_popular: !!o.popular,
+              is_best_value: !!o.bestValue,
+              badge_text: o.tag || '',
+              gifts: o.freeGift ? [o.freeGift] : [],
+              sort_order: idx + 1,
+              updated_at: new Date().toISOString()
+            }));
+            await supabaseAdmin.from('offers').upsert(offerRows, { onConflict: 'id' });
+          }
+        } catch {}
+      }
+
+      if (incomingCoupons) {
+        try {
+          const { data: existingCoupons } = await supabaseAdmin.from('coupons').select('id');
+          const nextIds = new Set(incomingCoupons.map((c: any) => c.id));
+          const toDelete = (existingCoupons || []).map((r: any) => r.id).filter((id: string) => !nextIds.has(id));
+          if (toDelete.length > 0) {
+            await supabaseAdmin.from('coupons').delete().in('id', toDelete);
+          }
+          if (incomingCoupons.length > 0) {
+            const couponRows = incomingCoupons.map((c: any) => ({
+              id: c.id,
+              code: String(c.code || '').toUpperCase().trim(),
+              discount_type: c.discountPercent ? 'percentage' : 'fixed',
+              discount_value: c.discountPercent || c.discountFixed || 0,
+              min_order_amount: c.minOrder || 0,
+              is_active: c.active !== false,
+              usage_count: c.usageCount || 0,
+              max_uses: c.maxUses || 1000,
+              expiry_date: c.expiryDate || null
+            }));
+            const cRes = await supabaseAdmin.from('coupons').upsert(couponRows, { onConflict: 'id' });
+            if (cRes.error) {
+              const basicRows = couponRows.map(({ expiry_date: _e, ...rest }: any) => rest);
+              await supabaseAdmin.from('coupons').upsert(basicRows, { onConflict: 'id' });
+            }
+          }
+        } catch {}
+      }
+
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'فشل حفظ الإعدادات' });
+    }
+  });
+
+  app.post('/api/admin/reviews', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const name = String(req.body?.name || '').trim();
+      const city = String(req.body?.city || 'المغرب').trim();
+      const rating = Math.min(5, Math.max(1, Number(req.body?.rating || 5)));
+      const comment = String(req.body?.comment || '').trim();
+      const tag = String(req.body?.tag || 'شراء مؤكد').trim();
+      const status = req.body?.status === 'pending' ? 'pending' : 'approved';
+
+      const richPayload = {
+        author_name: name,
+        city,
+        rating,
+        comment,
+        verified: status === 'approved',
+        status,
+        helpful_count: 1,
+        tag,
+        created_at: new Date().toISOString()
+      };
+
+      const resRich = await supabaseAdmin.from('reviews').insert([richPayload]).select().maybeSingle();
+      if (resRich.error) {
+        const resFallback = await supabaseAdmin
+          .from('reviews')
+          .insert([{ author_name: name, city, rating, comment, verified: status === 'approved', created_at: new Date().toISOString() }])
+          .select()
+          .maybeSingle();
+        res.json({ id: resFallback.data?.id ? String(resFallback.data.id) : `rev-${Date.now()}` });
+        return;
+      }
+      res.json({ id: resRich.data?.id ? String(resRich.data.id) : `rev-${Date.now()}` });
+    } catch {
+      res.json({ id: `rev-${Date.now()}` });
+    }
+  });
+
+  app.patch('/api/admin/reviews/:id', requireAdmin, async (req: Request, res: Response) => {
+    const reviewId = String(req.params.id || '').trim();
+    const updatePayload: any = {};
+    if (req.body?.status !== undefined) {
+      updatePayload.verified = req.body.status === 'approved';
+      updatePayload.status = req.body.status;
+    }
+    if (req.body?.name !== undefined) updatePayload.author_name = String(req.body.name).trim();
+    if (req.body?.city !== undefined) updatePayload.city = String(req.body.city).trim();
+    if (req.body?.rating !== undefined) updatePayload.rating = Number(req.body.rating);
+    if (req.body?.comment !== undefined) updatePayload.comment = String(req.body.comment).trim();
+    if (req.body?.tag !== undefined) updatePayload.tag = String(req.body.tag).trim();
+
+    try {
+      const { error } = await supabaseAdmin.from('reviews').update(updatePayload).eq('id', reviewId);
+      if (error) {
+        const { status: _s, tag: _t, ...basic } = updatePayload;
+        await supabaseAdmin.from('reviews').update(basic).eq('id', reviewId);
+      }
+      res.json({ success: true });
+    } catch {
+      res.json({ success: false });
+    }
+  });
+
+  app.delete('/api/admin/reviews/:id', requireAdmin, async (req: Request, res: Response) => {
+    const reviewId = String(req.params.id || '').trim();
+    await supabaseAdmin.from('reviews').delete().eq('id', reviewId);
+    res.json({ success: true });
+  });
+
+  app.post('/api/ai/test', requireAdmin, async (_req: Request, res: Response) => {
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) {
+      res.json({ success: false, message: 'مفتاح GEMINI_API_KEY غير مضاف في متغيرات البيئة (Secrets) على الخادم.' });
+      return;
+    }
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+      });
+      const interaction = await ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
+        input: 'أجب بكلمة واحدة فقط: متصل',
+        store: false,
+        generation_config: { max_output_tokens: 50, thinking_level: 'minimal' }
+      });
+      if (interaction?.output_text) {
+        res.json({ success: true, message: 'اتصال خادم Gemini API نشط وجاهز للاستشارات الطبية! ✅' });
+      } else {
+        res.json({ success: true, message: 'تم الاتصال بنجاح بخادم Gemini.' });
+      }
+    } catch (err: any) {
+      res.json({ success: false, message: `تعذر الاتصال بخادم Gemini: ${err?.message || 'خطأ غير معروف'}` });
+    }
+  });
+
+  // ---------------------------------------------------
+  // 8. DYNAMIC SEO ROUTES (/robots.txt & /sitemap.xml)
+  // ---------------------------------------------------
+  const resolveBaseUrl = (req: Request, canonicalUrl?: string): string => {
+    const cleanCanonical = (canonicalUrl || '').trim().replace(/\/+$/, '');
+    if (cleanCanonical && /^https?:\/\//i.test(cleanCanonical)) {
+      return cleanCanonical;
+    }
+    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+    const host = (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim() || req.get('host') || 'sanambio.ma';
+    return `${proto}://${host}`.replace(/\/+$/, '');
+  };
+
+  const escapeXml = (str: string): string =>
+    String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+
+  app.get('/robots.txt', async (req: Request, res: Response) => {
+    let canonicalUrl = '';
+    try {
+      const { data } = await supabaseAdmin.from('store_settings').select('about_story_p1').eq('id', 'main').maybeSingle();
+      if (data?.about_story_p1) {
+        const parsed = JSON.parse(data.about_story_p1);
+        canonicalUrl = parsed?.settings?.seo?.canonicalUrl || '';
+      }
+    } catch {}
+    const baseUrl = resolveBaseUrl(req, canonicalUrl);
+    res.type('text/plain; charset=utf-8').send(
+`User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: ${baseUrl}/sitemap.xml
+`
+    );
+  });
+
+  app.get('/sitemap.xml', async (req: Request, res: Response) => {
+    let canonicalUrl = '';
+    let storeName = 'Sanambio Maroc';
+    let lastModIso = new Date().toISOString().split('T')[0] + 'T00:00:00+00:00';
+    const rawImages: Array<{ loc: string; title: string; caption?: string }> = [];
+
+    try {
+      const { data } = await supabaseAdmin.from('store_settings').select('*').eq('id', 'main').maybeSingle();
+      if (data) {
+        storeName = data.store_name || storeName;
+        if (data.updated_at) {
+          const parsedDate = new Date(data.updated_at);
+          if (!Number.isNaN(parsedDate.getTime())) {
+            lastModIso = parsedDate.toISOString();
+          }
+        }
+        const { row, extraState } = sanitizeSettingsRow(data);
+        canonicalUrl = extraState?.settings?.seo?.canonicalUrl || '';
+        const media = {
+          ...(row.media || {}),
+          ...(extraState?.settings?.media || {})
+        };
+        if (media.heroProductImage) {
+          rawImages.push({
+            loc: media.heroProductImage,
+            title: `${storeName} - دهن سنام الجمل الأصلي`,
+            caption: 'علاج طبيعي 100% لآلام المفاصل، خشونة الركبة، وعرق النسا'
+          });
+        }
+        if (Array.isArray(media.productGallery)) {
+          media.productGallery.forEach((url: string, idx: number) => {
+            if (url) {
+              rawImages.push({
+                loc: url,
+                title: `${storeName} - صورة المنتج ${idx + 1}`
+              });
+            }
+          });
+        }
+        if (media.lifestyleImage || row.desertBgImageUrl) {
+          rawImages.push({
+            loc: media.lifestyleImage || row.desertBgImageUrl,
+            title: `أصالة ${storeName} من صحراء المغرب`
+          });
+        }
+        if (media.anatomicalImage || row.anatomyImageUrl) {
+          rawImages.push({
+            loc: media.anatomicalImage || row.anatomyImageUrl,
+            title: `تركيبة ${storeName} لتغذية المفاصل والغضاريف`
+          });
+        }
+        if (media.painAreaImages && typeof media.painAreaImages === 'object') {
+          Object.entries(media.painAreaImages).forEach(([k, url]) => {
+            if (typeof url === 'string' && url) {
+              rawImages.push({
+                loc: url,
+                title: `${storeName} - علاج ${k}`
+              });
+            }
+          });
+        }
+      }
+    } catch {}
+
+    if (rawImages.length === 0) {
+      rawImages.push({
+        loc: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791533269028_1000pexel.jpg',
+        title: `${storeName} - دهن سنام الجمل الأصلي بالمغرب`
+      });
+    }
+
+    const seen = new Set<string>();
+    const uniqueImages = rawImages.filter((img) => {
+      if (!img.loc || !/^https?:\/\//i.test(img.loc) || seen.has(img.loc)) return false;
+      seen.add(img.loc);
+      return true;
+    });
+
+    const baseUrl = resolveBaseUrl(req, canonicalUrl);
+    const pageUrl = `${baseUrl}/`;
+    const imagesXml = uniqueImages
+      .map(
+        (img) => `    <image:image>
+      <image:loc>${escapeXml(img.loc)}</image:loc>
+      <image:title>${escapeXml(img.title)}</image:title>${
+          img.caption ? `\n      <image:caption>${escapeXml(img.caption)}</image:caption>` : ''
+        }
+      <image:geo_location>Morocco</image:geo_location>
+    </image:image>`
+      )
+      .join('\n');
+
+    res.type('application/xml; charset=utf-8').send(
+`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>${escapeXml(pageUrl)}</loc>
+    <lastmod>${escapeXml(lastModIso)}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="ar-MA" href="${escapeXml(pageUrl)}" />
+    <xhtml:link rel="alternate" hreflang="ar" href="${escapeXml(pageUrl)}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(pageUrl)}" />
+${imagesXml}
+  </url>
+</urlset>`
+    );
+  });
+
+export default app;
