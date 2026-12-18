@@ -1,0 +1,143 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { StoreProvider, useStore } from './context/StoreContext';
+import { Header } from './components/Header';
+import { HeroSection } from './components/HeroSection';
+import { PainPointsInteractive } from './components/PainPointsInteractive';
+import { DrYounesAdviceSection } from './components/DrYounesAdviceSection';
+import { ProductBenefitsAndIngredients } from './components/ProductBenefitsAndIngredients';
+import { HowToUseSection } from './components/HowToUseSection';
+import { OffersSection } from './components/OffersSection';
+import { CheckoutForm } from './components/CheckoutForm';
+import { CustomerReviews } from './components/CustomerReviews';
+import { FAQSection } from './components/FAQSection';
+import { Footer } from './components/Footer';
+import { LiveSalesNotifier } from './components/LiveSalesNotifier';
+import { StickyMobileBar } from './components/StickyMobileBar';
+import { FloatingEmojisBackground } from './components/FloatingEmojisBackground';
+import { AiDoctorChatBot } from './components/AiDoctorChatBot';
+import { AdminDashboard } from './components/Admin/AdminDashboard';
+import { AdminLoginModal } from './components/Admin/AdminLoginModal';
+import { SEOHead } from './components/SEOHead';
+import { OrderTrackingModal } from './components/OrderTrackingModal';
+import { LegalPolicyModal } from './components/LegalPolicyModal';
+import { syncPixelScripts, trackPageViewEvent, trackViewContentEvent } from './lib/pixelEvents';
+
+export type PolicyTab = 'privacy' | 'terms' | 'returns' | 'shipping';
+
+const MainAppContent: React.FC = () => {
+  const { viewMode, isAuthenticatedAdmin, settings, offers } = useStore();
+  const [isTrackingModalOpen, setIsTrackingModalOpen] = useState(false);
+  const [trackingInitialQuery, setTrackingInitialQuery] = useState('');
+  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
+  const [policyTab, setPolicyTab] = useState<PolicyTab | null>(null);
+
+  const hasDispatchedInitialPixelRef = useRef(false);
+
+  const handleOpenTracking = (orderQuery?: string) => {
+    setTrackingInitialQuery(orderQuery || '');
+    setIsTrackingModalOpen(true);
+  };
+
+  // Gate #admin URL hash cleanly behind AdminLoginModal when not authenticated
+  useEffect(() => {
+    const checkHash = () => {
+      if (window.location.hash === '#admin' && !isAuthenticatedAdmin) {
+        setIsAdminLoginOpen(true);
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, [isAuthenticatedAdmin]);
+
+  // Sync Pixels cleanly without duplicating initial PageView / ViewContent
+  useEffect(() => {
+    syncPixelScripts(settings.pixel);
+    if (!hasDispatchedInitialPixelRef.current) {
+      hasDispatchedInitialPixelRef.current = true;
+      trackPageViewEvent(settings.pixel);
+      const firstOffer = offers[0];
+      if (firstOffer) {
+        trackViewContentEvent(
+          {
+            name: firstOffer.title || settings.storeName,
+            price: firstOffer.price || 199,
+            id: firstOffer.id
+          },
+          settings.pixel
+        );
+      }
+    }
+  }, [settings.pixel, offers, settings.storeName]);
+
+  if (viewMode === 'admin' && isAuthenticatedAdmin) {
+    return <AdminDashboard />;
+  }
+
+  return (
+    <div
+      className="min-h-screen w-full bg-[#FAF9F5] text-slate-800 selection:bg-amber-400 selection:text-amber-950 font-cairo antialiased flex flex-col relative"
+      dir="rtl"
+    >
+      <SEOHead />
+      <FloatingEmojisBackground />
+
+      <div className="w-full mx-auto bg-[#FAF9F5] flex-1 flex flex-col shadow-xs pb-20 relative z-10">
+        <Header
+          onOpenTracking={() => handleOpenTracking()}
+          onOpenAdmin={() => setIsAdminLoginOpen(true)}
+        />
+
+        <main className="flex-1">
+          <HeroSection />
+          <PainPointsInteractive />
+          <DrYounesAdviceSection />
+          <ProductBenefitsAndIngredients />
+          <HowToUseSection />
+          <OffersSection />
+          <CheckoutForm
+            onOpenTracking={(orderNum) => handleOpenTracking(orderNum)}
+            onOpenPolicy={(tab) => setPolicyTab(tab)}
+          />
+          <CustomerReviews />
+          <FAQSection />
+        </main>
+
+        <Footer
+          onOpenTracking={() => handleOpenTracking()}
+          onOpenAdmin={() => setIsAdminLoginOpen(true)}
+          onOpenPolicy={(tab) => setPolicyTab(tab)}
+        />
+      </div>
+
+      <LiveSalesNotifier />
+      <AiDoctorChatBot />
+      <StickyMobileBar />
+
+      <OrderTrackingModal
+        isOpen={isTrackingModalOpen}
+        onClose={() => setIsTrackingModalOpen(false)}
+        initialQuery={trackingInitialQuery}
+      />
+
+      <AdminLoginModal
+        isOpen={isAdminLoginOpen}
+        onClose={() => setIsAdminLoginOpen(false)}
+      />
+
+      <LegalPolicyModal
+        activeTab={policyTab}
+        onChangeTab={(tab) => setPolicyTab(tab)}
+        onClose={() => setPolicyTab(null)}
+      />
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <MainAppContent />
+    </StoreProvider>
+  );
+}
