@@ -54,8 +54,9 @@
     <!-- SUPABASE STORAGE & API PRECONNECT FOR FAST MEDIA LOADING -->
     <link rel="dns-prefetch" href="https://ecowrkizfpmcpsyzvvze.supabase.co" />
     <link rel="preconnect" href="https://ecowrkizfpmcpsyzvvze.supabase.co" crossorigin />
+    <link rel="preload" as="image" href="https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg" fetchpriority="high" />
 
-    <!-- EARLY LIVE MEDIA BOOTSTRAP: fetches current Supabase settings at t=0ms and preloads the real latest images immediately -->
+    <!-- EARLY LIVE MEDIA BOOTSTRAP: fetches current Supabase settings at t=0ms and preloads any newer uploaded images -->
     <script>
       (function () {
         var SUPA_URL = 'https://ecowrkizfpmcpsyzvvze.supabase.co';

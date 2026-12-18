@@ -144,12 +144,19 @@ export const INITIAL_SETTINGS: StoreSettings = {
   media: {
     logoUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg',
     networkStatusIconUrl: '',
-    heroProductImage: '',
-    productGallery: [],
+    heroProductImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg',
+    productGallery: [
+      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624751530_Sorat_montaj_dona_taghyar_chakl_6e3fbf4a.jpg',
+      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624760599_Sorat_montaj_wa7d_dona_taghyar_ea8d1f41.jpg',
+      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624773353_686536246_122112316791268973_2073740218502751616_n.jpg',
+      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624781649_685146239_122112319455268973_8323413426448033081_n.jpg',
+      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624792591_681522133_122112319677268973_659457465447597181_n.jpg',
+      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624801507_1.jpg'
+    ],
     autoSlideGallery: true,
     gallerySpeed: 5000,
-    lifestyleImage: '',
-    anatomicalImage: '',
+    lifestyleImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797618611070_Girl_holding_product_998f9ae5.jpg',
+    anatomicalImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1791459145261_7a11670f-60ae-483f-a2c0-2b396398d2cb.jpg',
     painAreaImages: {
       knee: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg',
       spine: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/spine_lumbar.jpg',
