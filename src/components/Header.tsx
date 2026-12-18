@@ -129,17 +129,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
             </button>
           )}
 
-          {onOpenAdmin && (
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
-              title="لوحة الإدارة"
-              aria-label="دخول الإدارة"
-            >
-              <Lock className="w-3.5 h-3.5" />
-            </button>
-          )}
+
 
           <a
             href={formatWhatsAppUrl(

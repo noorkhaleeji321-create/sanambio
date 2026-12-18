@@ -247,22 +247,19 @@ ${customExtra ? `\nتعليمات إضافية من الإدارة:\n${customExt
 
 async function getStoredPinHash(): Promise<string> {
   try {
-    const { data: authRow } = await supabaseAdmin
+    const { data: authRow, error } = await supabaseAdmin
       .from('admin_auth')
       .select('pin_code')
       .eq('id', 'primary')
       .maybeSingle();
-    if (authRow?.pin_code) return String(authRow.pin_code).trim();
+
+    if (!error && authRow?.pin_code) {
+      return String(authRow.pin_code).trim();
+    }
   } catch {}
-  try {
-    const { data: storeRow } = await supabaseAdmin
-      .from('store_settings')
-      .select('admin_pin')
-      .eq('id', 'main')
-      .maybeSingle();
-    if (storeRow?.admin_pin) return String(storeRow.admin_pin).trim();
-  } catch {}
-  return (process.env.ADMIN_PIN || '1234').trim();
+
+  // If no PIN found in Supabase admin_auth, return empty string so auth fails securely until configured in Supabase
+  return (process.env.ADMIN_PIN || '').trim();
 }
 
 async function upsertCustomerForOrder(customerName: string, normalizedPhone: string, city: string, address: string, orderTotal: number) {
