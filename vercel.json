@@ -7,11 +7,15 @@
   "rewrites": [
     {
       "source": "/robots.txt",
-      "destination": "/api?__path=/robots.txt"
+      "destination": "/api/index?__path=/robots.txt"
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api?__path=/sitemap.xml"
+      "destination": "/api/index?__path=/sitemap.xml"
+    },
+    {
+      "source": "/api/((?!ai(?:/|$)|index$).*)",
+      "destination": "/api/index?__path=/api/$1"
     },
     {
       "source": "/((?!api(?:/|$)|robots\\.txt|sitemap\\.xml|.*\\.(?:html|xml|txt|json|png|jpg|jpeg|svg|ico|js|css|woff2?|ttf|eot)$).*)",

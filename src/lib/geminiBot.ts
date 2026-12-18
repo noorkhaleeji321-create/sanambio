@@ -66,7 +66,8 @@ export async function testGeminiServerConnection(
     if (!contentType.includes('application/json')) {
       return {
         success: false,
-        message: 'الخادم لم يرجع استجابة JSON صالحة. تأكد من إعادة نشر المشروع على Vercel.'
+        code: `NON_JSON_${resp.status}`,
+        message: `الخادم لم يرجع استجابة JSON صالحة (HTTP ${resp.status} على /api/ai/test). تأكد من إعادة نشر المشروع على Vercel.`
       };
     }
     const data = await resp.json();
@@ -75,8 +76,12 @@ export async function testGeminiServerConnection(
       code: data?.code,
       message: data?.message || 'تعذر التحقق من اتصال الذكاء الاصطناعي.'
     };
-  } catch {
-    return { success: false, message: 'تعذر الوصول إلى نقطة الفحص على الخادم.' };
+  } catch (err: any) {
+    return {
+      success: false,
+      code: 'NETWORK_ERROR',
+      message: `تعذر الوصول إلى نقطة الفحص على الخادم: ${err?.message || 'خطأ في الشبكة'}`
+    };
   }
 }
 
@@ -90,6 +95,7 @@ export async function streamChatMessageFromGemini(
   const actionOfferId = getPrimaryOfferId(offers);
   const payload = JSON.stringify(buildPayload(userText, history, settings, offers));
   const nowTime = () => new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' });
+  const diag: string[] = [];
 
   // 1. Try real ChatGPT-like SSE streaming endpoint first
   try {
@@ -117,6 +123,7 @@ export async function streamChatMessageFromGemini(
           errorCode: errData?.code || `HTTP_${resp.status}`
         };
       }
+      diag.push(`stream:${resp.status}`);
       // If streaming route is missing on an older deployment, fall through to /api/ai/chat
     } else if (contentType.includes('text/event-stream') && resp.body) {
       const reader = resp.body.getReader();
@@ -174,8 +181,12 @@ export async function streamChatMessageFromGemini(
           errorCode: streamError.code
         };
       }
+      diag.push('stream:empty');
+    } else {
+      diag.push(`stream:${resp.status || 'bad-ct'}`);
     }
   } catch {
+    diag.push('stream:net');
     // Try standard JSON endpoint as backup
   }
 
@@ -213,16 +224,20 @@ export async function streamChatMessageFromGemini(
         errorCode: data?.code || `HTTP_${resp.status}`
       };
     }
-  } catch {}
+    diag.push(`chat:${resp.status}`);
+  } catch {
+    diag.push('chat:net');
+  }
 
+  const diagSuffix = diag.length > 0 ? ` (${diag.join(', ')})` : '';
   return {
     id: 'bot-err-' + Date.now(),
     sender: 'bot',
-    text: 'تعذر الاتصال بخادم الذكاء الاصطناعي حالياً. تحقق من الإنترنت أو تواصل معنا مباشرة عبر الواتساب.',
+    text: `تعذر الاتصال بخادم الذكاء الاصطناعي حالياً${diagSuffix}. تأكد من إعادة نشر المشروع على Vercel أو تواصل معنا مباشرة عبر الواتساب.`,
     timestamp: nowTime(),
     actionOfferId,
     suggestedAction: 'whatsapp',
     source: 'error',
-    errorCode: 'NETWORK_ERROR'
+    errorCode: diag[diag.length - 1] || 'NETWORK_ERROR'
   };
 }

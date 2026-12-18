@@ -149,7 +149,7 @@ export const AiDoctorTab: React.FC = () => {
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <h4 className="font-black text-sm text-slate-900">حالة الاتصال الآمن بالذكاء الاصطناعي (Server Proxy)</h4>
           </div>
-          {hasGeminiKey ? (
+          {hasGeminiKey || geminiTestStatus?.success ? (
             <span className="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full border border-emerald-200">
               متصل بالخادم بنجاح ✅
             </span>
@@ -167,7 +167,7 @@ export const AiDoctorTab: React.FC = () => {
           </code>
         </p>
 
-        {!hasGeminiKey && (
+        {!hasGeminiKey && !geminiTestStatus?.success && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1.5 text-[11.5px] text-amber-950">
             <p className="font-black text-amber-900">خطوات تفعيل المحادثة المباشرة بالذكاء الاصطناعي على Vercel (30 ثانية):</p>
             <ol className="list-decimal list-inside space-y-1 leading-relaxed">
