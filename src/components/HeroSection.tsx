@@ -26,20 +26,15 @@ export const HeroSection: React.FC = () => {
     setTimeLeft((prev) => ({ ...prev, hours: countdownHours }));
   }, [countdownHours]);
 
-  // Deduplicated live gallery array (never falls back to deleted images)
-  const rawGallery =
-    settings.media?.productGallery && settings.media.productGallery.length > 0
-      ? settings.media.productGallery
-      : settings.media?.heroProductImage
-        ? [settings.media.heroProductImage]
-        : [];
+  // Deduplicated live gallery array: heroProductImage FIRST, then gallery images (never falls back to deleted/old images)
+  const rawOrderedUrls = [
+    ...(settings.media?.heroProductImage ? [settings.media.heroProductImage] : []),
+    ...(Array.isArray(settings.media?.productGallery) ? settings.media.productGallery : [])
+  ];
 
   const allUrls = Array.from(
     new Set(
-      [
-        ...rawGallery,
-        ...(settings.media?.heroProductImage ? [settings.media.heroProductImage] : [])
-      ]
+      rawOrderedUrls
         .map((url) => formatImageUrl(url, ''))
         .filter((url): url is string => Boolean(url && url.trim()))
     )
@@ -47,16 +42,7 @@ export const HeroSection: React.FC = () => {
 
   // Exclude only URLs that actually failed to load; keep original list if all fail
   const filtered = allUrls.filter((u) => !failedUrls.includes(u));
-  const gallery = rawGallery.length > 0
-    ? Array.from(
-        new Set(
-          rawGallery
-            .map((url) => formatImageUrl(url, ''))
-            .filter((url): url is string => Boolean(url && url.trim() && !failedUrls.includes(url)))
-        )
-      )
-    : filtered;
-  const activeGallery = gallery.length > 0 ? gallery : filtered;
+  const activeGallery = filtered.length > 0 ? filtered : allUrls;
 
   // Keep slide index within bounds when live gallery updates
   useEffect(() => {

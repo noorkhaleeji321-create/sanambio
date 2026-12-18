@@ -329,11 +329,28 @@ export async function fetchSettingsFromSupabase(defaultSettings: StoreSettings):
   };
 } | null> {
   try {
-    const { data, error } = await supabase
-      .from('store_settings')
-      .select('*')
-      .eq('id', 'main')
-      .single();
+    let data: any = null;
+    let error: any = null;
+
+    if (typeof window !== 'undefined' && (window as any).__SANAMBIO_LIVE_ROW_PROMISE__) {
+      const earlyPromise = (window as any).__SANAMBIO_LIVE_ROW_PROMISE__;
+      (window as any).__SANAMBIO_LIVE_ROW_PROMISE__ = null;
+      try {
+        data = await earlyPromise;
+      } catch {
+        data = null;
+      }
+    }
+
+    if (!data) {
+      const res = await supabase
+        .from('store_settings')
+        .select('*')
+        .eq('id', 'main')
+        .single();
+      data = res.data;
+      error = res.error;
+    }
 
     if (error || !data) {
       console.warn('Could not fetch store_settings from Supabase:', error?.message);

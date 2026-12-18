@@ -38,7 +38,7 @@
     <meta property="og:site_name" content="Sanambio Maroc" />
     <meta property="og:title" content="Sanambio - دهن سنام الجمل الأصلي | علاج طبيعي لآلام المفاصل والظهر" />
     <meta property="og:description" content="دهن سنام الجمل Sanambio الأصلي 100% للتخلص من آلام المفاصل، الروماتيزم، خشونة الركبة، والظهر وعرق النسا (السياتيك). توصيل مجاني بالمغرب والدفع عند الاستلام." />
-    <meta property="og:image" content="https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg" />
+    <meta property="og:image" content="https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg" />
     <meta property="og:image:width" content="1000" />
     <meta property="og:image:height" content="1000" />
     <meta property="og:image:alt" content="دهن سنام الجمل Sanambio الأصلي لعلاج المفاصل والركبة" />
@@ -48,13 +48,56 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Sanambio - دهن سنام الجمل الأصلي | علاج طبيعي لآلام المفاصل والظهر" />
     <meta name="twitter:description" content="دهن سنام الجمل Sanambio الأصلي 100% للتخلص من آلام المفاصل، الروماتيزم، خشونة الركبة، والظهر وعرق النسا (السياتيك). توصيل مجاني بالمغرب والدفع عند الاستلام." />
-    <meta name="twitter:image" content="https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg" />
+    <meta name="twitter:image" content="https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg" />
     <meta name="twitter:image:alt" content="دهن سنام الجمل Sanambio" />
 
     <!-- SUPABASE STORAGE & API PRECONNECT FOR FAST MEDIA LOADING -->
     <link rel="dns-prefetch" href="https://ecowrkizfpmcpsyzvvze.supabase.co" />
     <link rel="preconnect" href="https://ecowrkizfpmcpsyzvvze.supabase.co" crossorigin />
-    <link rel="preload" as="image" href="https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg" fetchpriority="high" />
+
+    <!-- EARLY LIVE MEDIA BOOTSTRAP: fetches current Supabase settings at t=0ms and preloads the real latest images immediately -->
+    <script>
+      (function () {
+        var SUPA_URL = 'https://ecowrkizfpmcpsyzvvze.supabase.co';
+        var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjb3dya2l6ZnBtY3BzeXp2dnplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0NDE1NTUsImV4cCI6MjEwMTAxNzU1NX0.CQegYKi9Ti0sxde8RU4UIK2zf56stSxLpjCRwhUwcYg';
+        try {
+          window.__SANAMBIO_LIVE_ROW_PROMISE__ = fetch(SUPA_URL + '/rest/v1/store_settings?id=eq.main&select=*', {
+            cache: 'no-store',
+            headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY }
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (rows) {
+              var row = Array.isArray(rows) ? rows[0] : null;
+              if (!row) return null;
+              try {
+                var extra = row.about_story_p1 ? JSON.parse(row.about_story_p1) : {};
+                var m = (extra && extra.settings && extra.settings.media) || {};
+                var urls = [];
+                if (m.heroProductImage) urls.push(m.heroProductImage);
+                if (Array.isArray(m.productGallery)) {
+                  for (var i = 0; i < Math.min(2, m.productGallery.length); i++) {
+                    if (m.productGallery[i]) urls.push(m.productGallery[i]);
+                  }
+                }
+                if (row.desert_bg_image_url || m.lifestyleImage) urls.push(row.desert_bg_image_url || m.lifestyleImage);
+                var seen = {};
+                urls.forEach(function (u, idx) {
+                  if (typeof u !== 'string' || !/^https?:\/\//i.test(u) || seen[u]) return;
+                  seen[u] = true;
+                  var link = document.createElement('link');
+                  link.rel = 'preload';
+                  link.as = 'image';
+                  link.href = u;
+                  if (idx === 0) link.setAttribute('fetchpriority', 'high');
+                  document.head.appendChild(link);
+                });
+              } catch (e) {}
+              return row;
+            })
+            .catch(function () { return null; });
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- FONTS PRECONNECT & OPTIMIZATION -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -71,7 +114,7 @@
             "@id": "https://sanambio.ma/#product",
             "name": "Sanambio - دهن سنام الجمل الأصلي | علاج طبيعي لآلام المفاصل والظهر",
             "image": [
-              "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg",
+              "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg",
               "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797618611070_Girl_holding_product_998f9ae5.jpg",
               "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1791459145261_7a11670f-60ae-483f-a2c0-2b396398d2cb.jpg"
             ],
@@ -102,7 +145,7 @@
             "@type": "LocalBusiness",
             "@id": "https://sanambio.ma/#store",
             "name": "Sanambio Maroc",
-            "image": "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg",
+            "image": "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg",
             "telephone": "+212661894520",
             "priceRange": "119 MAD - 199 MAD",
             "address": {

@@ -202,6 +202,11 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         ...(pubSettings.videoUrl ? { doctorVideoUrl: pubSettings.videoUrl } : {}),
         ...(pubSettings.anatomyImageUrl ? { anatomicalImage: pubSettings.anatomyImageUrl } : {}),
         ...(pubSettings.desertBgImageUrl ? { lifestyleImage: pubSettings.desertBgImageUrl } : {}),
+        ...(extraSettings.media?.heroProductImage
+          ? { heroProductImage: extraSettings.media.heroProductImage }
+          : prev.media?.heroProductImage
+            ? { heroProductImage: prev.media.heroProductImage }
+            : {}),
         ...(incomingGallery !== undefined
           ? {
               productGallery: Array.from(

@@ -1336,7 +1336,7 @@ app.get("/sitemap.xml", async (req, res) => {
   }
   if (rawImages.length === 0) {
     rawImages.push({
-      loc: "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg",
+      loc: "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg",
       title: `${storeName} - \u062F\u0647\u0646 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 \u0627\u0644\u0623\u0635\u0644\u064A \u0628\u0627\u0644\u0645\u063A\u0631\u0628`
     });
   }
