@@ -97,7 +97,11 @@ export const DrYounesAdviceSection: React.FC = () => {
                       alt="Doctor Video Thumbnail"
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/happy_active_elderly.jpg';
+                        const img = e.target as HTMLImageElement;
+                        if (!img.dataset.fallbackUsed) {
+                          img.dataset.fallbackUsed = '1';
+                          img.src = 'https://img.youtube.com/vi/yPDfuwox5Oo/hqdefault.jpg';
+                        }
                       }}
                     />
                     <div className="absolute inset-0 bg-black/40 hover:bg-black/30 transition-colors flex flex-col items-center justify-center text-center p-4">
@@ -143,7 +147,11 @@ export const DrYounesAdviceSection: React.FC = () => {
                         alt="غلاف فيديو الدكتور"
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/happy_active_elderly.jpg';
+                          const img = e.target as HTMLImageElement;
+                          if (!img.dataset.fallbackUsed) {
+                            img.dataset.fallbackUsed = '1';
+                            img.src = 'https://img.youtube.com/vi/yPDfuwox5Oo/hqdefault.jpg';
+                          }
                         }}
                       />
                       <div className="absolute inset-0 bg-black/40 hover:bg-black/30 transition-colors flex flex-col items-center justify-center text-center p-4">

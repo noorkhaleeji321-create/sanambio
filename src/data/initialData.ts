@@ -44,47 +44,48 @@ export const MOROCCAN_CITIES = [
 export const INITIAL_OFFERS: ProductOffer[] = [
   {
     id: 'offer-1',
-    title: 'علبة واحدة (100ml)',
-    subtitle: 'تجربة العلاج الأولية',
-    quantity: 1,
-    price: 199,
-    originalPrice: 299,
-    discountPercentage: 33,
+    title: '2 علب + علبة مجاناً (3 علب) (300ml)',
+    subtitle: 'كورس البداية والراحة السريعة',
+    quantity: 3,
+    price: 119,
+    originalPrice: 149,
+    discountPercentage: 20,
     popular: false,
     bestValue: false,
-    tag: 'تجربة أولية',
+    tag: 'عرض خاص',
     freeShipping: true,
-    description: 'تكفي لمدة 3 إلى 4 أسابيع من الاستعمال المنتظم لتخفيف الآلام اليومية.'
+    freeGift: 'علبة مجاناً + توصيل مجاني لجميع المدن',
+    description: 'تكفي لمدة شهر ونصف تقريباً لتخفيف الآلام اليومية والالتهابات الموضعية.'
   },
   {
     id: 'offer-2',
-    title: '2 علب + هدية مجانية',
+    title: '3 علب + علبة مجاناً (4 علب) (400ml)',
     subtitle: 'كورس العلاج المكثف',
-    quantity: 2,
-    price: 299,
-    originalPrice: 598,
-    discountPercentage: 50,
+    quantity: 4,
+    price: 149,
+    originalPrice: 199,
+    discountPercentage: 25,
     popular: false,
     bestValue: false,
-    tag: 'تخفيض 50%',
+    tag: 'تخفيض 25%',
     freeShipping: true,
-    freeGift: 'صابونة الكبريت والأعشاب الطبيعية مجاناً 🎁',
-    description: 'كورس موصى به لتخفيف الاحتكاك وتسكين آلام المفاصل والظهر.'
+    freeGift: 'علبة مجاناً + توصيل سريع مجاني VIP',
+    description: 'كورس موصى به لتخفيف الاحتكاك وتسكين آلام المفاصل والركبة والظهر.'
   },
   {
     id: 'offer-3',
-    title: '4 علب + علبة مجاناً (5 علب)',
-    subtitle: 'الباقة العائلية الاقتصادية الكبرى (العلاج الجذري المتكامل)',
-    quantity: 5,
-    price: 399,
-    originalPrice: 995,
-    discountPercentage: 60,
+    title: '5 علب + علبة مجاناً (6 علب)',
+    subtitle: 'الباقة العائلية الاقتصادية الكبرى',
+    quantity: 6,
+    price: 199,
+    originalPrice: 299,
+    discountPercentage: 33,
     popular: true,
     bestValue: true,
-    tag: 'الباقة الأساسية الأوفر والأكثر طلباً 🔥',
+    tag: 'الأكثر طلباً والأوفر',
     freeShipping: true,
-    freeGift: 'علبة خامسة مجاناً + صابونة الأعشاب الطبيعية 🎁',
-    description: 'العرض الأقوى والأوفر على الإطلاق: كورس علاجي متكامل ومثالي للاستخدام العائلي أو لحالات الآلام المزمنة الشديدة لضمان الشفاء التام وحماية الغضاريف على المدى الطويل.'
+    freeGift: 'علبة سادسة مجاناً + توصيل سريع مجاني VIP',
+    description: 'العرض الأقوى والأوفر: كورس علاجي متكامل ومثالي للاستخدام العائلي أو حالات الآلام المزمنة.'
   }
 ];
 
@@ -118,7 +119,7 @@ export const FAQS = [
 export const INITIAL_SETTINGS: StoreSettings = {
   storeName: 'Sanambio Maroc',
   brandTagline: 'دهن سنام الجمل الطبيعي 100% الأصلي',
-  logoUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/camel_joint_cream_jar.jpg',
+  logoUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg',
   networkStatusIconUrl: '',
   phone: '+212 661-894520',
   whatsappNumber: '+212661894520',
@@ -143,18 +144,11 @@ export const INITIAL_SETTINGS: StoreSettings = {
   media: {
     logoUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg',
     networkStatusIconUrl: '',
-    heroProductImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791533269028_1000pexel.jpg',
-    productGallery: [
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791533269028_1000pexel.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791534309210_1000pixel22222.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791534755142_pexel1000_4444.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791534780908_pexel1000_33333.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791535357989_66666pexel.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791535376677_ec51d75b-3a35-455c-b478-460989ce19c7.jpg'
-    ],
+    heroProductImage: '',
+    productGallery: [],
     autoSlideGallery: true,
     gallerySpeed: 5000,
-    lifestyleImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1791499254307_Gemini_Generated_Image_qydgyrqydgyrqydg.jpg',
+    lifestyleImage: '',
     anatomicalImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1791459145261_7a11670f-60ae-483f-a2c0-2b396398d2cb.jpg',
     painAreaImages: {
       knee: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg',
@@ -185,13 +179,13 @@ export const INITIAL_SETTINGS: StoreSettings = {
     botName: 'د. يونس',
     botRoleTitle: 'استشاري جراحة المفاصل والعظام وخبير الطب التكميلي بـ SanamBio',
     tone: 'persuasive_doctor',
-    welcomeMessage: 'السلام عليكم ورحمة الله وبركاته 🩺 مرحباً بك أخي / أختي الفاضلة!\nمعك الدكتور يونس، المستشار الطبي لخبير علاج المفاصل والغضاريف بـ SanamBio 🐪🌿.\n\nصحتك وراحتك هي رأس مالك.. كيف نقدر نعاونك اليوم؟ واش كتعاني من شي ألم في المفاصل (الركبة، الظهر، بوزلوم...)، أو باغي استشارة على أفضل باقة مناسبة لحالتك؟',
+    welcomeMessage: 'السلام عليكم ورحمة الله وبركاته! مرحباً بك مع د. يونس، مستشارك في دهن سنام الجمل SanamBio.\n\nقولي بصراحة، فين كتحس بالألم دابا (الركبة، أسفل الظهر، بوزلوم، الرقبة، ولا اليدين) وشحال هادي وهو معاك؟ نجاوبك مباشرة ونرشدك للعرض الأنسب لحالتك.',
     suggestedQuestions: [
-      'السلام عليكم دكتور، بغيت استشارة طبية 🩺',
-      'عندي خشونة وألم حاد في الركبة والغضروف 🦵',
-      'كنعاني من عرق النسا (بوزلوم) وأسفل الظهر ⚡',
-      'علاش باقة 4 علب + علبة مجاناً هي الأفضل لعلاج المفاصل؟ 🔥',
-      'شحال ثمن العروض وكيفاش نستافد من التوصيل المجاني؟ 🏷️'
+      'عندي ألم وخشونة في الركبة وطقطقة',
+      'كنعاني من عرق النسا (بوزلوم) وأسفل الظهر',
+      'شنو هي العروض والأثمنة المتوفرة اليوم؟',
+      'واش طبيعي 100% وكيفاش طريقة الاستعمال؟',
+      'كيفاش ندوز الطلب والدفع عند الاستلام؟'
     ]
   },
   pixel: {

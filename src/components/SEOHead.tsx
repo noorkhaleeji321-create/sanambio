@@ -71,7 +71,7 @@ export const SEOHead: React.FC = () => {
 
     const primaryImage = formatImageUrl(
       settings.media?.heroProductImage || settings.media?.productGallery?.[0],
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791533269028_1000pexel.jpg'
+      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg'
     );
     setMetaTag('property', 'og:image', primaryImage);
     setMetaTag('name', 'twitter:image', primaryImage);

@@ -413,24 +413,34 @@ export async function fetchSettingsFromSupabase(defaultSettings: StoreSettings):
     } as any;
     delete rawAiBot.geminiApiKey;
 
-    if (!rawAiBot.welcomeMessage || rawAiBot.welcomeMessage.includes('الباقة العائلية الاقتصادية (4 علب + علبة مجاناً)')) {
+    if (!rawAiBot.welcomeMessage || !String(rawAiBot.welcomeMessage).trim()) {
       rawAiBot.welcomeMessage = defaultSettings.aiBot?.welcomeMessage || '';
     }
-    if (!rawAiBot.suggestedQuestions || rawAiBot.suggestedQuestions.length === 0 || !rawAiBot.suggestedQuestions[0]?.includes('دكتور')) {
+    if (!Array.isArray(rawAiBot.suggestedQuestions) || rawAiBot.suggestedQuestions.length === 0) {
       rawAiBot.suggestedQuestions = defaultSettings.aiBot?.suggestedQuestions || [];
     }
 
     const mediaFromAiBot = data.ai_bot_settings?.media || {};
     const mediaFromExtra = extraSettings.media || {};
+    const mediaFromColumn = data.media || {};
+
+    const resolvedGallery = Array.isArray(mediaFromExtra.productGallery)
+      ? mediaFromExtra.productGallery
+      : Array.isArray(mediaFromColumn.productGallery)
+        ? mediaFromColumn.productGallery
+        : Array.isArray(mediaFromAiBot.productGallery)
+          ? mediaFromAiBot.productGallery
+          : defaultSettings.media?.productGallery || [];
 
     const mergedMedia = {
       ...(defaultSettings.media || {}),
       ...(mediaFromAiBot || {}),
-      ...(data.media || {}),
+      ...(mediaFromColumn || {}),
       ...(data.video_url ? { doctorVideoUrl: data.video_url } : {}),
       ...(data.anatomy_image_url ? { anatomicalImage: data.anatomy_image_url } : {}),
       ...(data.desert_bg_image_url ? { lifestyleImage: data.desert_bg_image_url } : {}),
-      ...(mediaFromExtra || {})
+      ...(mediaFromExtra || {}),
+      productGallery: resolvedGallery.filter((u: any) => typeof u === 'string' && u.trim().length > 0)
     };
 
     const mergedSettings: StoreSettings = {

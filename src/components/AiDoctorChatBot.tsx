@@ -30,18 +30,21 @@ export const AiDoctorChatBot: React.FC = () => {
   const defaultActionOfferId = primaryOffer?.id || 'offer-3';
 
   const defaultWelcomeMessage =
-    'السلام عليكم ورحمة الله وبركاته 🩺 مرحباً بك أخي / أختي الفاضلة!\nمعك الدكتور يونس، المستشار الطبي لخبير علاج المفاصل والغضاريف بـ SanamBio 🐪🌿.\n\nصحتك وراحتك هي رأس مالك.. كيف نقدر نعاونك اليوم؟ واش كتعاني من شي ألم في المفاصل (الركبة، الظهر، بوزلوم...)، أو باغي استشارة على أفضل باقة مناسبة لحالتك؟';
+    'السلام عليكم ورحمة الله وبركاته! مرحباً بك مع د. يونس، مستشارك في دهن سنام الجمل SanamBio.\n\nقولي بصراحة، فين كتحس بالألم دابا (الركبة، أسفل الظهر، بوزلوم، الرقبة، ولا اليدين) وشحال هادي وهو معاك؟ نجاوبك مباشرة ونرشدك للعرض الأنسب لحالتك.';
 
   const defaultSuggestedQuestions = [
-    'السلام عليكم دكتور، بغيت استشارة طبية 🩺',
-    'عندي خشونة وألم حاد في الركبة والغضروف 🦵',
-    'كنعاني من عرق النسا (بوزلوم) وأسفل الظهر ⚡',
-    'علاش باقة 4 علب + علبة مجاناً هي الأفضل لعلاج المفاصل؟ 🔥',
-    'شحال ثمن العروض وكيفاش نستافد من التوصيل المجاني؟ 🏷️'
+    'عندي ألم وخشونة في الركبة وطقطقة',
+    'كنعاني من عرق النسا (بوزلوم) وأسفل الظهر',
+    primaryOffer
+      ? `تفاصيل باقة ${primaryOffer.title} (${primaryOffer.price} ${settings.currency || 'درهم'})`
+      : 'شنو هي العروض والأثمنة المتوفرة اليوم؟',
+    'واش طبيعي 100% وكيفاش طريقة الاستعمال؟',
+    'كيفاش ندوز الطلب والدفع عند الاستلام؟'
   ];
 
   const currentWelcome =
     settings.aiBot?.welcomeMessage &&
+    settings.aiBot.welcomeMessage.trim() &&
     !settings.aiBot.welcomeMessage.includes('الباقة العائلية الاقتصادية (4 علب + علبة مجاناً)')
       ? settings.aiBot.welcomeMessage
       : defaultWelcomeMessage;
@@ -49,11 +52,11 @@ export const AiDoctorChatBot: React.FC = () => {
   const botConfig = {
     enabled: settings.aiBot?.enabled !== false,
     botName: settings.aiBot?.botName || 'د. يونس',
-    botRoleTitle: settings.aiBot?.botRoleTitle || 'استشاري جراحة المفاصل والعظام وخبير الطب التكميلي بـ SanamBio',
+    botRoleTitle: settings.aiBot?.botRoleTitle || 'مستشار صحة المفاصل وخبير SanamBio',
     welcomeMessage: currentWelcome,
     suggestedQuestions:
       settings.aiBot?.suggestedQuestions && settings.aiBot.suggestedQuestions.length > 0
-        ? settings.aiBot.suggestedQuestions
+        ? settings.aiBot.suggestedQuestions.filter((q) => !q.includes('4 علب + علبة مجاناً'))
         : defaultSuggestedQuestions
   };
 
@@ -67,6 +70,22 @@ export const AiDoctorChatBot: React.FC = () => {
       suggestedAction: 'order_now'
     }
   ]);
+
+  // Keep the welcome bubble synced with live Supabase settings/offers before the user sends a message
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0]?.id === 'welcome-1') {
+        return [
+          {
+            ...prev[0],
+            text: botConfig.welcomeMessage,
+            actionOfferId: defaultActionOfferId
+          }
+        ];
+      }
+      return prev;
+    });
+  }, [botConfig.welcomeMessage, defaultActionOfferId]);
 
   // Auto-scroll messages
   useEffect(() => {
@@ -277,9 +296,13 @@ export const AiDoctorChatBot: React.FC = () => {
                         onClick={() => handleOrderAction(msg.actionOfferId || defaultActionOfferId)}
                         className="w-full bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs py-2.5 px-3 rounded-xl shadow-lg flex items-center justify-center gap-2 transform active:scale-95 transition-all cursor-pointer"
                       >
-                        <ShoppingBag className="w-4 h-4" />
-                        <span>طلب {settings.storeName || 'Sanambio'} الآن (الدفع عند الاستلام)</span>
-                        <ArrowDown className="w-3.5 h-3.5 animate-bounce" />
+                        <ShoppingBag className="w-4 h-4 shrink-0" />
+                        <span className="truncate">
+                          {primaryOffer
+                            ? `اطلب الآن: ${primaryOffer.title} (${primaryOffer.price} ${settings.currency || 'درهم'})`
+                            : `طلب ${settings.storeName || 'Sanambio'} الآن (الدفع عند الاستلام)`}
+                        </span>
+                        <ArrowDown className="w-3.5 h-3.5 animate-bounce shrink-0" />
                       </button>
 
                       {settings.whatsappNumber && (

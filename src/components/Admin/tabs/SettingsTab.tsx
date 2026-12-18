@@ -187,7 +187,7 @@ export const SettingsTab: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <div className="w-12 h-12 rounded-xl overflow-hidden border border-amber-300 bg-amber-50 shrink-0 flex items-center justify-center shadow-xs">
                 <img
-                  src={settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage || "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/camel_joint_cream_jar.jpg"}
+                  src={settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage || "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg"}
                   alt="Logo"
                   className="w-full h-full object-cover"
                 />

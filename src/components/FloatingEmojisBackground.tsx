@@ -22,7 +22,7 @@ export const FloatingEmojisBackground: React.FC = () => {
   // Generate deterministic particles with randomized spread across screen
   const particles: Particle[] = useMemo(() => {
     const list: Particle[] = [];
-    const count = 28;
+    const count = 12;
     const animTypes: ('animate-float-p1' | 'animate-float-p2' | 'animate-float-p3')[] = [
       'animate-float-p1',
       'animate-float-p2',
@@ -77,7 +77,7 @@ export const FloatingEmojisBackground: React.FC = () => {
             animationDuration: `${p.duration}s`,
             animationDelay: `${p.delay}s`,
             opacity: p.opacity,
-            filter: 'drop-shadow(0 2px 8px rgba(245, 158, 11, 0.35))'
+            willChange: 'transform'
           }}
         >
           {p.char}

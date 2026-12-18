@@ -118,39 +118,27 @@ function sanitizeCachedSettings(raw: any): StoreSettings {
   return merged;
 }
 
-const getCachedSettings = (): StoreSettings => {
-  try {
-    const saved = localStorage.getItem('sanambio_cached_settings');
-    if (saved) {
-      return sanitizeCachedSettings(JSON.parse(saved));
-    }
-  } catch (err) {
-    console.warn('Error reading cached settings:', err);
+// Clear stale cached store media/offers synchronously before first render so deleted images never flash
+try {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('sanambio_cached_coupons');
+    localStorage.removeItem('sanambio_cached_settings');
+    localStorage.removeItem('sanambio_cached_offers');
+    localStorage.removeItem('sanambio_cached_reviews');
   }
-  return INITIAL_SETTINGS;
-};
+} catch {}
 
-const getCachedOffers = (): ProductOffer[] => {
-  try {
-    const saved = localStorage.getItem('sanambio_cached_offers');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {}
-  return INITIAL_OFFERS;
-};
-
-const getCachedReviews = (): CustomerReview[] => {
-  try {
-    const saved = localStorage.getItem('sanambio_cached_reviews');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed.filter((r: CustomerReview) => r.status === 'approved');
-    }
-  } catch {}
-  return INITIAL_REVIEWS;
-};
+function preloadImageUrls(urls: (string | undefined | null)[]) {
+  if (typeof window === 'undefined') return;
+  const unique = Array.from(
+    new Set(urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())))
+  );
+  unique.forEach((url) => {
+    const img = new window.Image();
+    img.decoding = 'async';
+    img.src = url.trim();
+  });
+}
 
 const getVotedReviewIds = (): string[] => {
   try {
@@ -168,11 +156,11 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [hasGeminiKey, setHasGeminiKey] = useState<boolean>(false);
 
-  const [settings, setSettings] = useState<StoreSettings>(getCachedSettings);
-  const [offers, setOffers] = useState<ProductOffer[]>(getCachedOffers);
+  const [settings, setSettings] = useState<StoreSettings>(INITIAL_SETTINGS);
+  const [offers, setOffers] = useState<ProductOffer[]>(INITIAL_OFFERS);
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [reviews, setReviews] = useState<CustomerReview[]>(getCachedReviews);
+  const [reviews, setReviews] = useState<CustomerReview[]>(INITIAL_REVIEWS);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [votedIds, setVotedIds] = useState<string[]>(getVotedReviewIds);
 
@@ -185,16 +173,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const adminTokenRef = useRef<string | null>(adminToken);
   adminTokenRef.current = adminToken;
-
-  // Clean up legacy insecure keys and old cached settings/offers from localStorage on mount so fresh images load immediately
-  useEffect(() => {
-    try {
-      localStorage.removeItem('sanambio_cached_coupons');
-      localStorage.removeItem('sanambio_cached_settings');
-      localStorage.removeItem('sanambio_cached_offers');
-      localStorage.removeItem('sanambio_cached_reviews');
-    } catch {}
-  }, []);
 
   const setViewMode = useCallback((mode: 'landing' | 'admin') => {
     if (mode === 'admin' && !adminTokenRef.current) {
@@ -210,14 +188,31 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     delete extraSettings.adminPin;
 
     setSettings((prev) => {
+      const incomingGallery = Array.isArray(extraSettings.media?.productGallery)
+        ? extraSettings.media.productGallery
+        : Array.isArray(pubSettings.media?.productGallery)
+          ? pubSettings.media.productGallery
+          : undefined;
+
       const mergedMedia = {
         ...INITIAL_SETTINGS.media,
         ...(prev.media || {}),
-        ...(extraSettings.media || {}),
         ...(pubSettings.media || {}),
+        ...(extraSettings.media || {}),
         ...(pubSettings.videoUrl ? { doctorVideoUrl: pubSettings.videoUrl } : {}),
         ...(pubSettings.anatomyImageUrl ? { anatomicalImage: pubSettings.anatomyImageUrl } : {}),
-        ...(pubSettings.desertBgImageUrl ? { lifestyleImage: pubSettings.desertBgImageUrl } : {})
+        ...(pubSettings.desertBgImageUrl ? { lifestyleImage: pubSettings.desertBgImageUrl } : {}),
+        ...(incomingGallery !== undefined
+          ? {
+              productGallery: Array.from(
+                new Set(
+                  incomingGallery
+                    .filter((u: any): u is string => typeof u === 'string' && u.trim().length > 0)
+                    .map((u: string) => u.trim())
+                )
+              )
+            }
+          : {})
       };
 
       const rawBot = {
@@ -262,9 +257,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         }
       });
 
-      try {
-        localStorage.setItem('sanambio_cached_settings', JSON.stringify(nextSettings));
-      } catch {}
+      preloadImageUrls([
+        mergedMedia.logoUrl,
+        mergedMedia.heroProductImage,
+        mergedMedia.lifestyleImage,
+        ...(mergedMedia.productGallery || [])
+      ]);
+
       return nextSettings;
     });
   }, []);
@@ -272,40 +271,52 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const syncWithSupabase = useCallback(async () => {
     setIsLoadingFromSupabase(true);
     try {
-      const publicData = await apiFetchPublicStore();
-      if (publicData) {
-        setHasGeminiKey(Boolean(publicData.hasGeminiKey));
-        if (publicData.settings) {
-          mergePublicSettings(publicData.settings);
-        }
-        if (Array.isArray(publicData.offers) && publicData.offers.length > 0) {
-          setOffers(publicData.offers);
-          try {
-            localStorage.setItem('sanambio_cached_offers', JSON.stringify(publicData.offers));
-          } catch {}
-        }
-        if (Array.isArray(publicData.reviews) && !adminTokenRef.current) {
-          setReviews(publicData.reviews);
-          try {
-            localStorage.setItem('sanambio_cached_reviews', JSON.stringify(publicData.reviews));
-          } catch {}
-        }
-      } else {
-        const remote = await fetchSettingsFromSupabase(INITIAL_SETTINGS);
-        if (remote) {
+      // Fetch directly from Supabase AND from /api/store/public in parallel so Vercel cold starts never delay store media
+      const directPromise = fetchSettingsFromSupabase(INITIAL_SETTINGS)
+        .then((remote) => {
+          if (!remote) return false;
           const clean = sanitizeCachedSettings(remote.settings);
+          if (clean.media?.productGallery) {
+            clean.media.productGallery = Array.from(
+              new Set(clean.media.productGallery.map((u) => u.trim()).filter(Boolean))
+            );
+          }
           setSettings(clean);
-          try {
-            localStorage.setItem('sanambio_cached_settings', JSON.stringify(clean));
-          } catch {}
+          preloadImageUrls([
+            clean.media?.logoUrl,
+            clean.media?.heroProductImage,
+            clean.media?.lifestyleImage,
+            ...(clean.media?.productGallery || [])
+          ]);
           if (Array.isArray(remote.extraState?.offers) && remote.extraState.offers.length > 0) {
             setOffers(remote.extraState.offers);
           }
           if (Array.isArray(remote.extraState?.reviews) && !adminTokenRef.current) {
             setReviews(remote.extraState.reviews);
           }
-        }
-      }
+          return true;
+        })
+        .catch(() => false);
+
+      const apiPromise = apiFetchPublicStore()
+        .then((publicData) => {
+          if (!publicData) return false;
+          setHasGeminiKey(Boolean(publicData.hasGeminiKey));
+          if (publicData.settings) {
+            mergePublicSettings(publicData.settings);
+          }
+          if (Array.isArray(publicData.offers) && publicData.offers.length > 0) {
+            setOffers(publicData.offers);
+          }
+          if (Array.isArray(publicData.reviews) && !adminTokenRef.current) {
+            setReviews(publicData.reviews);
+          }
+          return true;
+        })
+        .catch(() => false);
+
+      await Promise.race([directPromise, apiPromise]);
+      await Promise.allSettled([directPromise, apiPromise]);
 
       if (adminTokenRef.current) {
         const adminData = await apiAdminBootstrap(adminTokenRef.current);
@@ -467,10 +478,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       extraState?: { offers?: ProductOffer[]; coupons?: Coupon[] }
     ) => {
       const cleanSettings = sanitizeCachedSettings(updatedSettings);
-      try {
-        localStorage.setItem('sanambio_cached_settings', JSON.stringify(cleanSettings));
-        if (extraState?.offers) localStorage.setItem('sanambio_cached_offers', JSON.stringify(extraState.offers));
-      } catch {}
 
       if (debouncedSaveRef.current) {
         clearTimeout(debouncedSaveRef.current);
@@ -802,10 +809,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     } catch (err) {
       console.warn('Pre-sync media warning:', err);
     }
-
-    try {
-      localStorage.setItem('sanambio_cached_settings', JSON.stringify(currentSettings));
-    } catch {}
 
     if (adminTokenRef.current) {
       const ok = await apiAdminSaveSettings(adminTokenRef.current, currentSettings, { offers, coupons });

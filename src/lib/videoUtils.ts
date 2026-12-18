@@ -9,7 +9,7 @@ export interface ParsedVideo {
 /**
  * Normalizes any image URL (including Google Drive, Dropbox, etc.) to ensure it displays properly in <img> tags.
  */
-export function formatImageUrl(url: string | undefined | null, fallback = 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/happy_active_elderly.jpg'): string {
+export function formatImageUrl(url: string | undefined | null, fallback = ''): string {
   if (!url || typeof url !== 'string') return fallback;
   const trimmed = url.trim();
   if (!trimmed) return fallback;

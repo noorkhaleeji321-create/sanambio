@@ -14,9 +14,6 @@ import {
 import { useStore } from '../context/StoreContext';
 import { formatImageUrl } from '../lib/videoUtils';
 
-const DEFAULT_PRODUCT_JAR =
-  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791533269028_1000pexel.jpg';
-
 export const HeroSection: React.FC = () => {
   const { settings, offers, setSelectedOfferId } = useStore();
 
@@ -28,13 +25,28 @@ export const HeroSection: React.FC = () => {
     setTimeLeft((prev) => ({ ...prev, hours: countdownHours }));
   }, [countdownHours]);
 
-  // Gallery array
+  // Deduplicated live gallery array (never falls back to deleted images)
   const rawGallery =
     settings.media?.productGallery && settings.media.productGallery.length > 0
       ? settings.media.productGallery
-      : [settings.media?.heroProductImage || DEFAULT_PRODUCT_JAR];
+      : settings.media?.heroProductImage
+        ? [settings.media.heroProductImage]
+        : [];
 
-  const gallery = rawGallery.map((url) => formatImageUrl(url, DEFAULT_PRODUCT_JAR));
+  const gallery = Array.from(
+    new Set(
+      rawGallery
+        .map((url) => formatImageUrl(url, ''))
+        .filter((url): url is string => Boolean(url && url.trim()))
+    )
+  );
+
+  // Keep slide index within bounds when live gallery updates
+  useEffect(() => {
+    if (gallery.length > 0 && currentImageIndex >= gallery.length) {
+      setCurrentImageIndex(0);
+    }
+  }, [gallery.length, currentImageIndex]);
 
   // Auto-slide gallery timer
   useEffect(() => {
@@ -72,7 +84,7 @@ export const HeroSection: React.FC = () => {
   const bestOffer = offers.find((o) => o.popular) || offers[0];
   const socialProof = settings.heroSocialProofText || '+14,800 زبون راضٍ بالمغرب';
   const guaranteeDays = settings.guaranteeDays || 30;
-  const activeImage = gallery[currentImageIndex] || DEFAULT_PRODUCT_JAR;
+  const safeIndex = gallery.length > 0 ? currentImageIndex % gallery.length : 0;
 
   return (
     <section className="relative px-3.5 sm:px-6 lg:px-8 pt-4 pb-10 bg-gradient-to-b from-[#FAF7F0] via-white to-[#FDFBF7]">
@@ -120,18 +132,28 @@ export const HeroSection: React.FC = () => {
                 </div>
 
                 <div className="relative rounded-3xl overflow-hidden shadow-xl border-3 border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 p-1.5 group aspect-square flex items-center justify-center">
-                  <img
-                    src={activeImage}
-                    alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${currentImageIndex + 1}`}
-                    referrerPolicy="no-referrer"
-                    fetchPriority="high"
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).src = DEFAULT_PRODUCT_JAR;
-                    }}
-                    className="w-full h-full aspect-square object-cover rounded-2xl transition-all duration-500"
-                  />
+                  {gallery.length > 0 ? (
+                    <div className="relative w-full h-full rounded-2xl overflow-hidden bg-amber-50">
+                      {gallery.map((img, idx) => (
+                        <img
+                          key={img}
+                          src={img}
+                          alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${idx + 1}`}
+                          referrerPolicy="no-referrer"
+                          fetchPriority={idx === 0 ? 'high' : 'auto'}
+                          loading="eager"
+                          decoding="async"
+                          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+                            idx === safeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="w-full h-full rounded-2xl bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
+                      <Sparkles className="w-8 h-8 text-amber-400" />
+                    </div>
+                  )}
 
                   {gallery.length > 1 && (
                     <>
@@ -160,7 +182,7 @@ export const HeroSection: React.FC = () => {
                             key={idx}
                             onClick={() => setCurrentImageIndex(idx)}
                             className={`h-2 rounded-full transition-all cursor-pointer ${
-                              idx === currentImageIndex ? 'w-5 bg-amber-400' : 'w-2 bg-white/60'
+                              idx === safeIndex ? 'w-5 bg-amber-400' : 'w-2 bg-white/60'
                             }`}
                           />
                         ))}
@@ -174,19 +196,18 @@ export const HeroSection: React.FC = () => {
                     {gallery.map((img, idx) => (
                       <button
                         type="button"
-                        key={idx}
+                        key={img}
                         onClick={() => setCurrentImageIndex(idx)}
                         className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                          idx === currentImageIndex ? 'border-amber-500 scale-105 shadow-md' : 'border-slate-200 opacity-60'
+                          idx === safeIndex ? 'border-amber-500 scale-105 shadow-md' : 'border-slate-200 opacity-60'
                         }`}
                       >
                         <img
                           src={img}
                           alt="صورة مصغرة"
-                          onError={(e) => {
-                            (e.currentTarget as HTMLImageElement).src = DEFAULT_PRODUCT_JAR;
-                          }}
-                          className="w-full h-full object-contain bg-white"
+                          loading="eager"
+                          decoding="async"
+                          className="w-full h-full object-cover bg-white"
                         />
                       </button>
                     ))}
@@ -301,18 +322,28 @@ export const HeroSection: React.FC = () => {
               </div>
 
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 p-2 group aspect-square flex items-center justify-center">
-                <img
-                  src={activeImage}
-                  alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${currentImageIndex + 1}`}
-                  referrerPolicy="no-referrer"
-                  fetchPriority="high"
-                  loading="eager"
-                  decoding="async"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = DEFAULT_PRODUCT_JAR;
-                  }}
-                  className="w-full h-full aspect-square object-cover rounded-2xl transition-all duration-500"
-                />
+                {gallery.length > 0 ? (
+                  <div className="relative w-full h-full rounded-2xl overflow-hidden bg-amber-50">
+                    {gallery.map((img, idx) => (
+                      <img
+                        key={img}
+                        src={img}
+                        alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${idx + 1}`}
+                        referrerPolicy="no-referrer"
+                        fetchPriority={idx === 0 ? 'high' : 'auto'}
+                        loading="eager"
+                        decoding="async"
+                        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+                          idx === safeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="w-full h-full rounded-2xl bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
+                    <Sparkles className="w-10 h-10 text-amber-400" />
+                  </div>
+                )}
 
                 {gallery.length > 1 && (
                   <>
@@ -341,7 +372,7 @@ export const HeroSection: React.FC = () => {
                           key={idx}
                           onClick={() => setCurrentImageIndex(idx)}
                           className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                            idx === currentImageIndex ? 'w-6 bg-amber-400' : 'w-2.5 bg-white/60'
+                            idx === safeIndex ? 'w-6 bg-amber-400' : 'w-2.5 bg-white/60'
                           }`}
                         />
                       ))}
@@ -355,10 +386,10 @@ export const HeroSection: React.FC = () => {
                   {gallery.map((img, idx) => (
                     <button
                       type="button"
-                      key={idx}
+                      key={img}
                       onClick={() => setCurrentImageIndex(idx)}
                       className={`w-16 h-16 rounded-2xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                        idx === currentImageIndex
+                        idx === safeIndex
                           ? 'border-amber-500 scale-105 shadow-md ring-2 ring-amber-400/40'
                           : 'border-slate-200 opacity-60 hover:opacity-100'
                       }`}
@@ -366,10 +397,9 @@ export const HeroSection: React.FC = () => {
                       <img
                         src={img}
                         alt="صورة مصغرة"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = DEFAULT_PRODUCT_JAR;
-                        }}
-                        className="w-full h-full object-contain bg-white"
+                        loading="eager"
+                        decoding="async"
+                        className="w-full h-full object-cover bg-white"
                       />
                     </button>
                   ))}

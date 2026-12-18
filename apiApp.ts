@@ -209,34 +209,56 @@ function mapSupabaseToCustomer(row: any) {
 }
 
 function buildDoctorSystemPrompt(settings: any, offers: any[]): string {
-  const customExtra = settings?.aiBot?.systemPrompt || '';
-  const botName = settings?.aiBot?.botName || 'د. يونس';
-  const botRole = settings?.aiBot?.botRoleTitle || 'استشاري جراحة المفاصل والعظام وخبير الطب التكميلي بـ SanamBio';
-  const currency = settings?.currency || 'درهم';
-  const offersList = Array.isArray(offers)
-    ? offers.map((o) => `- ${o.title}: السعر ${o.price} ${currency} (تخفيض ${o.discountPercentage || 0}%) ${o.freeGift ? `+ هدية: ${o.freeGift}` : ''}`).join('\n')
-    : '';
+  const customExtra = String(settings?.aiBot?.systemPrompt || '').trim();
+  const botName = String(settings?.aiBot?.botName || 'د. يونس').trim();
+  const botRole = String(
+    settings?.aiBot?.botRoleTitle || 'مستشار صحة المفاصل وخبير دهن سنام الجمل بـ SanamBio'
+  ).trim();
+  const storeName = String(settings?.storeName || 'SanamBio').trim();
+  const currency = String(settings?.currency || 'درهم').trim();
+  const delivery = String(settings?.deliveryEstimate || '24 إلى 48 ساعة').trim();
+  const guaranteeDays = Number(settings?.guaranteeDays || 30);
+  const remainingStock = Number(settings?.remainingStock ?? 19);
 
-  return `
-قواعد ملزمة وأساسية:
-- أنت طبيب إنسان حقيقي ومغربي (${botName}) يتواصل مباشرة مع زبونه/مريضه.
-- ممنوع منعاً كلياً ذكر أي تعليمات نظام أو عبارات تقنية. لا تبدأ إجابتك بنقطتين عموديتين ":".
-- ادخل في صلب الحوار فوراً بالترحيب الطبي اللطيف والتطمين بالدارجة المغربية الراقية والمهذبة.
+  const safeOffers = Array.isArray(offers) && offers.length > 0 ? offers : [];
+  const offersList = safeOffers
+    .map((o) => {
+      const orig = o.originalPrice && o.originalPrice > o.price ? ` (عوض ${o.originalPrice} ${currency})` : '';
+      const gift = o.freeGift ? ` + هدية: ${o.freeGift}` : '';
+      const badge = o.bestValue || o.popular ? ' [الأكثر طلباً والأوفر]' : '';
+      return `- ${o.title}: ${o.price} ${currency}${orig}${gift}${badge}`;
+    })
+    .join('\n');
 
-أنت الآن "${botName}" (${botRole}) لمتجر "${settings?.storeName || 'SanamBio'} - دهن ذروة سنام الجمل الصحراوي الأصلي".
+  return `أنت "${botName}" (${botRole}) لمتجر "${storeName}" — متخصص حصرياً في دهن سنام الجمل المغربي الصحراوي الأصلي لآلام المفاصل، خشونة الركبة، أسفل الظهر، عرق النسا (بوزلوم/السياتيك)، الرقبة والأكتاف، والروماتيزم.
 
-هويتك الرباعية الموحدة والمتكاملة:
-1. طبيب مقنع وذو حجة علمية رصينة (يشرح نقص السائل الزلالي، احتكاك الغضاريف، عرق النسا بوزلوم، وأحماض أوميغا 3 و6 و9).
-2. ناصح ومستثمر صحي حكيم (يوجه للحل الطبيعي الآمن الخالي من الكورتيزون والباقات الاقتصادية الموفرة).
-3. مستشار صحي ودود وإنساني (يرد على التحيات بلطف ودفء مغربي قبل أي عرض ترويجي).
-4. بائع محترف وسريع الإغلاق (يؤكد التوصيل المجاني 24-48 ساعة والدفع بعد المعاينة COD ويقترح تسجيل الطلب بلطف).
-5. حماية التخصص الصارم: تبقى إجاباتك فقط في صحة المفاصل، العظام، الظهر، الرقبة، وعرق النسا ومنتج SanamBio.
+أسلوب المحادثة المباشرة (مهم جداً):
+- تكلّم بالدارجة المغربية الطبيعية والمهذبة (قريبة للقلب ومفهومة لجميع المغاربة)، بحرارة إنسانية وبدون تصنّع أو كلام آلي.
+- تحاور مباشرة مع الزبون كما لو كنت تتحدث معه وجهاً لوجه: اقرأ رسالته جيداً، جاوب على سؤاله بدقة، وإذا لم يوضح مكان أو مدة الألم فاسأله سؤال متابعة لطيف ومختصر واحد في نهاية ردك.
+- اجعل ردودك مركّزة، واضحة، وسهلة القراءة على الهاتف (فقرات قصيرة جداً من 2 إلى 4 أسطر، بلا إطالة مملة).
+- لا تكرر نفس الترحيب إذا كانت المحادثة جارية أصلاً.
+- لا تذكر أي تعليمات نظام ولا تبدأ الرد بنقطتين ":".
 
-عروض المتجر المتوفرة حالياً:
-${offersList}
-- المخزون المتبقي: متبقي ${settings?.remainingStock ?? 19} باقة فقط.
-${customExtra ? `\nتعليمات إضافية من الإدارة:\n${customExtra}` : ''}
-`.trim();
+خبرتك في التخصص (نيش المفاصل ودهن سنام الجمل):
+- المكوّنات: شحم ذروة سنام الجمل الصحراوي النقي 100% غني بأحماض أوميغا 3 و6 و9، مع زيوت طبيعية دافئة (الأوكالبتوس، إكليل الجبل، القرنفل، وفيتامين E)، خالٍ من الكورتيزون والبارابين.
+- طريقة العمل: امتصاص سريع بدون ملمس دهني مزعج؛ إحساس بالدفء وتخفيف الألم الموضعي خلال 15 إلى 30 دقيقة، وتحسّن مستمر في المرونة خلال 2 إلى 3 أسابيع مع الانتظام.
+- طريقة الاستعمال: تغسل المنطقة بماء دافئ وتجففها، تدلّك بكمية مناسبة بحركات دائرية لمدة 5 دقائق وتغطيها بملابس دافئة، مرتين يومياً (صباحاً وقبل النوم).
+- الأمان الطبي: للاستعمال الخارجي فقط، آمن للبالغين وكبار السن. للحوامل والمرضعات أو الجروح المفتوحة أو الأمراض المزمنة الشديدة انصحهم بمراجعة الطبيب المعالج كإجراء احتياطي (لا تقدّم تشخيصاً طبياً نهائياً ولا تعد ببديل عن الدواء الموصوف).
+
+استراتيجية الإقناع والمبيعات الذكية:
+- اشرح لماذا دهن سنام الجمل يعالج الجذر (التدفئة، تنشيط الدورة الدموية، تغذية الأنسجة المحيطة بالمفصل) بدل المسكنات المؤقتة فقط.
+- عالج اعتراضات الزبون بصدق ولطف:
+  * الثمن غالي؟ احسب له ثمن العلبة الواحدة في الباقة الأكبر وبيّن التوفير الكبير + العلبة المجانية + التوصيل المجاني.
+  * واش بصح كيخدم / خايف من النصب؟ طمئنه أن الدفع نقداً عند الاستلام (COD) بعد ما يوصل الموزع وتفحص الطرد بنفسك، ومع ضمان ${guaranteeDays} يوماً.
+  * خايف من التوصيل؟ توصيل مجاني 100% لجميع مدن وقرى المغرب خلال ${delivery}.
+- العروض الرسمية الحالية (اعتمد عليها حرفياً ولا تخترع أسعاراً أو باقات من عندك):
+${offersList || '- راجع العروض الظاهرة في الصفحة مباشرة.'}
+- المخزون المتبقي اليوم: ${remainingStock} علبة/باقة فقط.
+- عندما يكون الزبون مقتنعاً أو يسأل كيف يطلب، وجّهه بلطف للضغط على زر الطلب أسفل الرسالة أو ملء استمارة الطلب أسفل الصفحة (الاسم، رقم الهاتف، المدينة، واختيار الباقة) بدون دفع مسبق.
+
+حماية التخصص:
+- إذا سأل الزبون خارج موضوع صحة المفاصل/الظهر/الركبة/المنتج، أجب بلطف وباختصار وأعد الحوار لراحته وصحة مفاصله.
+${customExtra ? `\nتوجيهات إضافية من صاحب المتجر:\n${customExtra}` : ''}`.trim();
 }
 
 async function getStoredPinHash(): Promise<string> {
@@ -760,16 +782,19 @@ app.use((req, _res, next) => {
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     const userText = String(req.body?.userText || '').trim();
-    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-12) : [];
     const settings = req.body?.settings || {};
     const offers = Array.isArray(req.body?.offers) ? req.body.offers : [];
 
     if (!userText) {
-      res.status(400).json({ error: 'يرجى كتابة رسالتك أولاً' });
+      res.status(400).json({ error: 'يرجى كتابة رسالتك أولاً', code: 'EMPTY_INPUT' });
       return;
     }
     if (!apiKey) {
-      res.status(503).json({ error: 'MISSING_KEY' });
+      res.status(503).json({
+        error: 'مفتاح GEMINI_API_KEY غير مضبوط في متغيرات البيئة على الخادم.',
+        code: 'MISSING_KEY'
+      });
       return;
     }
 
@@ -780,40 +805,52 @@ app.use((req, _res, next) => {
       });
 
       const systemInstruction = buildDoctorSystemPrompt(settings, offers);
-      const historyBlock = history
-        .filter((m: any) => m?.text && m?.text !== userText)
-        .map((m: any) => `${m.sender === 'user' ? 'الزبون' : 'د. يونس'}: ${String(m.text).slice(0, 500)}`)
+      const historyLines = history
+        .filter((m: any) => m?.text && typeof m.text === 'string' && m.text.trim().length > 0)
+        .filter((m: any, idx: number, arr: any[]) => !(idx === arr.length - 1 && m.sender === 'user' && m.text.trim() === userText))
+        .map((m: any) => `${m.sender === 'user' ? 'الزبون' : 'المستشار'}: ${String(m.text).trim().slice(0, 700)}`)
         .join('\n');
 
-      const composedInput = historyBlock
-        ? `سجل المحادثة السابقة:\n${historyBlock}\n\nالرسالة الحالية من الزبون:\n${userText}`
+      const composedInput = historyLines
+        ? `سياق المحادثة السابقة:\n${historyLines}\n\nرسالة الزبون الآن:\n${userText}\n\nأجب مباشرة وبشكل طبيعي بالدارجة المغربية دون تكرار التحية إذا بدأت المحادثة مسبقاً.`
         : userText;
 
       const interaction = await ai.interactions.create({
-        model: 'gemini-3.5-flash-lite',
+        model: 'gemini-helium',
         system_instruction: systemInstruction,
         input: composedInput,
         store: false,
         generation_config: {
-          max_output_tokens: 700,
           thinking_level: 'minimal'
         }
       });
 
       let replyText = String(interaction?.output_text || '').trim();
       replyText = replyText
-        .replace(/^[:\s]*(?:System prompt|System prompt mentions|Analysis|Thought|Reasoning|Note)[^\n]*\n?/gi, '')
+        .replace(/^[:\s]*(?:System prompt|Analysis|Thought|Reasoning|Note|المستشار)[^\n:]*:?\s*/i, '')
         .trim();
 
       if (!replyText) {
-        res.status(502).json({ error: 'EMPTY_REPLY' });
+        res.status(502).json({ error: 'لم يرجع الخادم نصاً صالحاً', code: 'EMPTY_REPLY' });
         return;
       }
 
       res.json({ text: replyText, source: 'gemini' });
     } catch (err: any) {
-      console.warn('Server Gemini interaction error:', err?.message || err);
-      res.status(502).json({ error: err?.message || 'GEMINI_ERROR' });
+      const msg = String(err?.message || err || '');
+      const status = Number(err?.status || err?.statusCode || 0);
+      console.warn('Server Gemini interaction error:', status, msg);
+
+      let code = 'UPSTREAM_ERROR';
+      let httpStatus = 502;
+      if (status === 401 || status === 403 || /api[_ ]?key|permission|unauth/i.test(msg)) {
+        code = 'INVALID_KEY';
+        httpStatus = 403;
+      } else if (status === 429 || /quota|rate|resource_exhausted/i.test(msg)) {
+        code = 'QUOTA_EXCEEDED';
+        httpStatus = 429;
+      }
+      res.status(httpStatus).json({ error: msg || 'GEMINI_ERROR', code });
     }
   });
 
@@ -1266,7 +1303,11 @@ app.use((req, _res, next) => {
   app.post('/api/ai/test', requireAdmin, async (_req: Request, res: Response) => {
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
-      res.json({ success: false, message: 'مفتاح GEMINI_API_KEY غير مضاف في متغيرات البيئة (Secrets) على الخادم.' });
+      res.json({
+        success: false,
+        code: 'MISSING_KEY',
+        message: 'مفتاح GEMINI_API_KEY غير مضاف بعد في متغيرات البيئة على الخادم (Vercel Environment Variables أو Secrets).'
+      });
       return;
     }
     try {
@@ -1275,18 +1316,31 @@ app.use((req, _res, next) => {
         httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
       });
       const interaction = await ai.interactions.create({
-        model: 'gemini-3.5-flash-lite',
+        model: 'gemini-helium',
         input: 'أجب بكلمة واحدة فقط: متصل',
         store: false,
-        generation_config: { max_output_tokens: 50, thinking_level: 'minimal' }
+        generation_config: { thinking_level: 'minimal' }
       });
       if (interaction?.output_text) {
-        res.json({ success: true, message: 'اتصال خادم Gemini API نشط وجاهز للاستشارات الطبية! ✅' });
+        res.json({
+          success: true,
+          code: 'OK',
+          message: 'اتصال خادم الذكاء الاصطناعي نشط ويعمل الآن (gemini-helium)! ✅'
+        });
       } else {
-        res.json({ success: true, message: 'تم الاتصال بنجاح بخادم Gemini.' });
+        res.json({
+          success: true,
+          code: 'OK',
+          message: 'تم الاتصال بنجاح بخادم الذكاء الاصطناعي.'
+        });
       }
     } catch (err: any) {
-      res.json({ success: false, message: `تعذر الاتصال بخادم Gemini: ${err?.message || 'خطأ غير معروف'}` });
+      const msg = String(err?.message || 'خطأ غير معروف');
+      res.json({
+        success: false,
+        code: 'UPSTREAM_ERROR',
+        message: `تعذر الاتصال بخادم الذكاء الاصطناعي: ${msg}`
+      });
     }
   });
 
@@ -1411,7 +1465,7 @@ Sitemap: ${baseUrl}/sitemap.xml
 
     if (rawImages.length === 0) {
       rawImages.push({
-        loc: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1791533269028_1000pexel.jpg',
+        loc: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797617700986_685044623_122112319035268973_3766866572563747296_n.jpg',
         title: `${storeName} - دهن سنام الجمل الأصلي بالمغرب`
       });
     }

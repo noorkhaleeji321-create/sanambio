@@ -82,7 +82,7 @@ export const AdminDashboard: React.FC = () => {
                   settings.media?.logoUrl ||
                   settings.logoUrl ||
                   settings.media?.heroProductImage ||
-                  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/camel_joint_cream_jar.jpg'
+                  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg'
                 }
                 alt={settings.storeName}
                 className="w-full h-full object-cover"

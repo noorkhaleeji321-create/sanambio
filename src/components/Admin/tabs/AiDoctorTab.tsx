@@ -161,8 +161,22 @@ export const AiDoctorTab: React.FC = () => {
         </div>
 
         <p className="text-slate-600 leading-relaxed">
-          لضمان أعلى مستوى من الأمان ومنع تسرب مفاتيح الربط في المتصفح، تتم معالجة جميع محادثات الذكاء الاصطناعي حصرياً عبر الخادم باستخدام متغير البيئة <code className="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-emerald-800" dir="ltr">GEMINI_API_KEY</code>. في حال عدم توفر المفتاح، يعمل المساعد الاحتياطي الذكي تلقائياً دون انقطاع.
+          لأمان متجرك ومنع أي تسريب في المتصفح، لا يُوضع المفتاح داخل الصفحة بل يُضبط مرة واحدة على الخادم تحت اسم متغير البيئة التالي:
+          <code className="mx-1.5 bg-slate-100 px-2 py-0.5 rounded font-mono font-bold text-emerald-800 border border-slate-200 select-all" dir="ltr">
+            GEMINI_API_KEY
+          </code>
         </p>
+
+        {!hasGeminiKey && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1.5 text-[11.5px] text-amber-950">
+            <p className="font-black text-amber-900">خطوات تفعيل المحادثة المباشرة بالذكاء الاصطناعي على Vercel (30 ثانية):</p>
+            <ol className="list-decimal list-inside space-y-1 leading-relaxed">
+              <li>افتح لوحة <strong>Vercel</strong> → مشروع <strong>sanambio</strong> → <strong>Settings</strong> → <strong>Environment Variables</strong>.</li>
+              <li>أضف متغيراً جديداً بالاسم <code className="bg-white px-1.5 py-0.5 rounded font-mono font-bold border border-amber-200 select-all" dir="ltr">GEMINI_API_KEY</code> وضع فيه مفتاحك ثم اضغط <strong>Save</strong>.</li>
+              <li>من تبويب <strong>Deployments</strong> اضغط <strong>Redeploy</strong> لآخر نسخة — وبعدها اضغط زر الفحص أسفله للتأكد من التفعيل الفوري.</li>
+            </ol>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-3">
           <button

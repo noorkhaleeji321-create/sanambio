@@ -3,11 +3,9 @@ import { Leaf, Award, ShieldAlert, Sparkles, Check, HeartHandshake } from 'lucid
 import { useStore } from '../context/StoreContext';
 import { formatImageUrl } from '../lib/videoUtils';
 
-const DEFAULT_DESERT_HERO = 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1791499254307_Gemini_Generated_Image_qydgyrqydgyrqydg.jpg';
-
 export const ProductBenefitsAndIngredients: React.FC = () => {
   const { settings } = useStore();
-  const lifestyleImg = formatImageUrl(settings.media?.lifestyleImage, DEFAULT_DESERT_HERO);
+  const lifestyleImg = formatImageUrl(settings.media?.lifestyleImage, '');
 
   return (
     <section id="benefits" className="py-12 px-3.5 sm:px-6 lg:px-8 bg-white relative">
@@ -72,13 +70,17 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
         </div>
 
         {/* Banner with Sourcing Visual */}
-        <div className="rounded-3xl overflow-hidden shadow-xl border-2 border-amber-400 border-r-[6px] border-r-amber-600 relative bg-slate-900 text-right">
-          <img
-            src={lifestyleImg}
-            alt="أصالة سنام الجمل الصحراوي"
-            referrerPolicy="no-referrer"
-            className="w-full h-56 sm:h-72 object-cover opacity-60"
-          />
+        <div className="rounded-3xl overflow-hidden shadow-xl border-2 border-amber-400 border-r-[6px] border-r-amber-600 relative bg-gradient-to-br from-slate-900 via-amber-950 to-slate-900 text-right min-h-[14rem] sm:min-h-[18rem]">
+          {lifestyleImg && (
+            <img
+              src={lifestyleImg}
+              alt="أصالة سنام الجمل الصحراوي"
+              referrerPolicy="no-referrer"
+              loading="eager"
+              decoding="async"
+              className="w-full h-56 sm:h-72 object-cover opacity-60"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent flex flex-col justify-center p-6 sm:p-10 text-white max-w-2xl">
             <span className="text-amber-400 font-bold text-xs mb-1.5 flex items-center gap-1.5">
               <Award className="w-4 h-4" />
