@@ -1314,17 +1314,41 @@ const resolveBaseUrl = (_req, canonicalUrl) => {
   }
   return CANONICAL_ORIGIN;
 };
-const escapeXml = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const escapeXml = (str) => String(str).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const PAIN_AREA_SEO_META = {
+  knee: {
+    title: "تشريح مفصل الركبة وخشونة الغضروف",
+    caption: "تشريح مفصل الركبة: تزييت الغضروف وتعويض السائل الزلالي لمنع الاحتكاك والتآكل بدهن سنام الجمل الأصلي"
+  },
+  spine: {
+    title: "تشريح الفقرات القطنية وآلام أسفل الظهر",
+    caption: "تشريح الفقرات القطنية L1-L5: إزالة تشنج عضلات الظهر وتخفيف الضغط على الأقراص الفقرية"
+  },
+  sciatica: {
+    title: "تشريح مسار العصب الوركي (عرق النسا / بوزلوم)",
+    caption: "تشريح مسار العصب الوركي (بوزلوم): تسكين التهاب العصب المضغوط ووقف تنميل الساق الممتد"
+  },
+  neck: {
+    title: "تشريح الفقرات العنقية وآلام الرقبة والأكتاف",
+    caption: "تشريح الفقرات العنقية C1-C7 والأكتاف: فك تشنج العضلات واستعادة مرونة الرقبة"
+  },
+  joints: {
+    title: "تشريح مفاصل اليدين والأصابع والروماتيزم",
+    caption: "تشريح مفاصل اليدين والأصابع: طرد البرودة والرطوبة وتهدئة تورم وتصلب المفاصل"
+  }
+};
 app.get("/robots.txt", (_req, res) => {
   res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
   res.type("text/plain; charset=utf-8").send(
     `User-agent: *
 Allow: /
+Allow: /api/img
 Disallow: /admin
 Disallow: /api/
 
 User-agent: Googlebot
 Allow: /
+Allow: /api/img
 Disallow: /admin
 Disallow: /api/
 
@@ -1333,6 +1357,7 @@ Allow: /
 
 User-agent: Bingbot
 Allow: /
+Allow: /api/img
 Disallow: /admin
 Disallow: /api/
 
@@ -1357,7 +1382,7 @@ app.get("/sitemap.xml", async (req, res) => {
   try {
     const { data } = await supabaseAdmin.from("store_settings").select("*").eq("id", "main").maybeSingle();
     if (data) {
-      storeName = data.store_name || storeName;
+      storeName = String(data.store_name || storeName).trim() || "Sanambio Maroc";
       if (data.updated_at) {
         const parsedDate = new Date(data.updated_at);
         if (!Number.isNaN(parsedDate.getTime())) {
@@ -1372,39 +1397,52 @@ app.get("/sitemap.xml", async (req, res) => {
       };
       if (media.heroProductImage) {
         rawImages.push({
-          loc: media.heroProductImage,
-          title: `${storeName} - \u062F\u0647\u0646 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 \u0627\u0644\u0623\u0635\u0644\u064A`,
-          caption: "\u0639\u0644\u0627\u062C \u0637\u0628\u064A\u0639\u064A 100% \u0644\u0622\u0644\u0627\u0645 \u0627\u0644\u0645\u0641\u0627\u0635\u0644\u060C \u062E\u0634\u0648\u0646\u0629 \u0627\u0644\u0631\u0643\u0628\u0629\u060C \u0648\u0639\u0631\u0642 \u0627\u0644\u0646\u0633\u0627"
+          loc: String(media.heroProductImage).trim(),
+          title: `${storeName} - دهن سنام الجمل الأصلي`,
+          caption: "علاج طبيعي 100% لآلام المفاصل، خشونة الركبة، الروماتيزم، وعرق النسا بالمغرب"
         });
       }
       if (Array.isArray(media.productGallery)) {
+        const galleryCaptions = [
+          "عبوة دهن سنام الجمل الأصلي بتركيبة صحراوية نقية للاستعمال الخارجي",
+          "تفاصيل القوام والعبوة الطبيعية لدهن سنام الجمل الأصلي بالمغرب",
+          "استخدام دهن سنام الجمل لتدليك المفاصل وتهدئة آلام الظهر والركبة",
+          "مكونات طبيعية خالية من الكورتيزون والبارابين لتغذية الغضاريف",
+          "منتج طبيعي لتنشيط الدورة الدموية وتخفيف تيبس الرقبة والأكتاف",
+          "دهن سنام الجمل الأصلي مع توصيل سريع لجميع مدن المغرب"
+        ];
         media.productGallery.forEach((url, idx) => {
           if (url) {
             rawImages.push({
-              loc: url,
-              title: `${storeName} - \u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u0646\u062A\u062C ${idx + 1}`
+              loc: String(url).trim(),
+              title: `${storeName} - دهن سنام الجمل الأصلي (صورة ${idx + 1})`,
+              caption: galleryCaptions[idx] || `صورة توضيحية ${idx + 1} لعبوة دهن سنام الجمل الأصلي من ${storeName} بالمغرب`
             });
           }
         });
       }
       if (media.lifestyleImage || row.desertBgImageUrl) {
         rawImages.push({
-          loc: media.lifestyleImage || row.desertBgImageUrl,
-          title: `\u0623\u0635\u0627\u0644\u0629 ${storeName} \u0645\u0646 \u0635\u062D\u0631\u0627\u0621 \u0627\u0644\u0645\u063A\u0631\u0628`
+          loc: String(media.lifestyleImage || row.desertBgImageUrl).trim(),
+          title: `أصالة ${storeName} من صحراء المغرب`,
+          caption: "تجربة استعمال دهن سنام الجمل المغربي الصحراوي الأصلي لراحة المفاصل والظهر"
         });
       }
       if (media.anatomicalImage || row.anatomyImageUrl) {
         rawImages.push({
-          loc: media.anatomicalImage || row.anatomyImageUrl,
-          title: `\u062A\u0631\u0643\u064A\u0628\u0629 ${storeName} \u0644\u062A\u063A\u0630\u064A\u0629 \u0627\u0644\u0645\u0641\u0627\u0635\u0644 \u0648\u0627\u0644\u063A\u0636\u0627\u0631\u064A\u0641`
+          loc: String(media.anatomicalImage || row.anatomyImageUrl).trim(),
+          title: `تركيبة ${storeName} لتغذية المفاصل والغضاريف`,
+          caption: "رسم تشريحي يوضح مناطق تأثير تركيبة دهن سنام الجمل الطبيعية على المفاصل والعضلات"
         });
       }
       if (media.painAreaImages && typeof media.painAreaImages === "object") {
         Object.entries(media.painAreaImages).forEach(([k, url]) => {
-          if (typeof url === "string" && url) {
+          if (typeof url === "string" && url.trim()) {
+            const meta = PAIN_AREA_SEO_META[k.toLowerCase()];
             rawImages.push({
-              loc: url,
-              title: `${storeName} - \u0639\u0644\u0627\u062C ${k}`
+              loc: url.trim(),
+              title: meta ? `${storeName} - ${meta.title}` : `${storeName} - العناية بالمفاصل والعضلات`,
+              caption: meta?.caption || `دليل تشريحي يوضح طريقة العناية الطبيعية بالمفاصل وتخفيف الآلام باستخدام ${storeName}`
             });
           }
         });
@@ -1415,12 +1453,13 @@ app.get("/sitemap.xml", async (req, res) => {
   if (rawImages.length === 0) {
     rawImages.push({
       loc: "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg",
-      title: `${storeName} - \u062F\u0647\u0646 \u0633\u0646\u0627\u0645 \u0627\u0644\u062C\u0645\u0644 \u0627\u0644\u0623\u0635\u0644\u064A \u0628\u0627\u0644\u0645\u063A\u0631\u0628`
+      title: `${storeName} - دهن سنام الجمل الأصلي بالمغرب`,
+      caption: "علاج طبيعي 100% لآلام المفاصل، خشونة الركبة، الروماتيزم، وعرق النسا بالمغرب"
     });
   }
   const seen = /* @__PURE__ */ new Set();
   const uniqueImages = rawImages.filter((img) => {
-    if (!img.loc || !/^https?:\/\//i.test(img.loc) || seen.has(img.loc)) return false;
+    if (!img.loc || !/^https:\/\//i.test(img.loc) || seen.has(img.loc)) return false;
     seen.add(img.loc);
     return true;
   });
@@ -1429,9 +1468,8 @@ app.get("/sitemap.xml", async (req, res) => {
   const imagesXml = uniqueImages.map(
     (img) => `    <image:image>
       <image:loc>${escapeXml(img.loc)}</image:loc>
-      <image:title>${escapeXml(img.title)}</image:title>${img.caption ? `
-      <image:caption>${escapeXml(img.caption)}</image:caption>` : ""}
-      <image:geo_location>Morocco</image:geo_location>
+      <image:title>${escapeXml(img.title)}</image:title>
+      <image:caption>${escapeXml(img.caption)}</image:caption>
     </image:image>`
   ).join("\n");
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
