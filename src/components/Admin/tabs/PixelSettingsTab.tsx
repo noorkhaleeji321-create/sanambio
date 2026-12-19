@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '../../../context/StoreContext';
 import {
-  dispatchPixelEvent,
+  clearPixelLogHistory,
   fireTestPixelEvent,
   getPixelLogHistory,
+  getPixelRuntimeStatus,
   subscribeToPixelEvents,
+  syncPixelScripts,
   PixelLogEntry
 } from '../../../lib/pixelEvents';
 import {
@@ -68,7 +70,9 @@ export const PixelSettingsTab: React.FC = () => {
   const [logs, setLogs] = useState<PixelLogEntry[]>(() => getPixelLogHistory());
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [runtimeStatus, setRuntimeStatus] = useState(() => getPixelRuntimeStatus());
 
   // Subscribe to live pixel events
   useEffect(() => {
@@ -99,6 +103,9 @@ export const PixelSettingsTab: React.FC = () => {
 
   const handleSaveSettings = async () => {
     setIsSaving(true);
+    setSaveSuccess(false);
+    setSaveError(null);
+
     const updatedPixel = {
       facebookPixelId: fbId.trim(),
       enableFacebookPixel: fbEnabled,
@@ -116,15 +123,25 @@ export const PixelSettingsTab: React.FC = () => {
       testEventMode: false
     };
 
-    updateSettings({ pixel: updatedPixel });
+    const nextSettings = {
+      ...settings,
+      pixel: updatedPixel
+    };
 
-    // Also persist directly to Supabase
+    updateSettings({ pixel: updatedPixel });
+    syncPixelScripts(updatedPixel);
+    setRuntimeStatus(getPixelRuntimeStatus());
+
     try {
-      await saveAllSettingsToSupabase();
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3500);
+      const ok = await saveAllSettingsToSupabase(nextSettings);
+      if (ok) {
+        setSaveSuccess(true);
+        setTimeout(() => setSaveSuccess(false), 4000);
+      } else {
+        setSaveError('تعذر حفظ إعدادات البكسل في قاعدة البيانات. تأكد من صلاحية الدخول للوحة التحكم وحاول مجدداً.');
+      }
     } catch {
-      // Local state is already updated
+      setSaveError('حدث خطأ أثناء الاتصال بالخادم لحفظ إعدادات البكسل.');
     } finally {
       setIsSaving(false);
     }
@@ -149,17 +166,26 @@ export const PixelSettingsTab: React.FC = () => {
     };
 
     const res = fireTestPixelEvent(tempPixel);
+    setRuntimeStatus(getPixelRuntimeStatus());
     setTestResult(res);
-    setTimeout(() => setTestResult(null), 5000);
+    setTimeout(() => setTestResult(null), 6000);
   };
 
   const handleClearLogs = () => {
+    clearPixelLogHistory();
     setLogs([]);
   };
 
-  // Inspect scripts present in DOM
-  const isFbScriptInDOM = typeof window !== 'undefined' && Boolean(window.fbq);
-  const isTtScriptInDOM = typeof window !== 'undefined' && Boolean(window.ttq);
+  // Real saved & browser initialization status
+  const cleanFbId = fbId.trim();
+  const savedFbId = (settings.pixel?.facebookPixelId || '').trim();
+  const isFbDirty = cleanFbId !== savedFbId || fbEnabled !== (settings.pixel?.enableFacebookPixel !== false);
+  const isFbActiveInDOM = Boolean(cleanFbId && fbEnabled && runtimeStatus.hasFbq && runtimeStatus.fbInitializedId === cleanFbId);
+
+  const cleanTtId = ttId.trim();
+  const savedTtId = (settings.pixel?.tiktokPixelId || '').trim();
+  const isTtDirty = cleanTtId !== savedTtId || ttEnabled !== (settings.pixel?.enableTiktokPixel !== false);
+  const isTtActiveInDOM = Boolean(cleanTtId && ttEnabled && runtimeStatus.hasTtq && runtimeStatus.ttInitializedId === cleanTtId);
 
   return (
     <div className="space-y-6 text-slate-800">
@@ -203,18 +229,26 @@ export const PixelSettingsTab: React.FC = () => {
         </div>
       </div>
 
+      {/* Save Error Banner */}
+      {saveError && (
+        <div className="p-4 rounded-xl text-xs font-bold border bg-rose-50 text-rose-900 border-rose-300 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{saveError}</span>
+        </div>
+      )}
+
       {/* Test Result Toast Banner */}
       {testResult && (
-        <div className={`p-4 rounded-xl text-xs font-bold border flex items-center justify-between ${
+        <div className={`p-4 rounded-xl text-xs font-bold border flex items-center justify-between gap-2 flex-wrap ${
           testResult.success
             ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
             : 'bg-amber-50 text-amber-900 border-amber-300'
         }`}>
           <div className="flex items-center gap-2">
             {testResult.success ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
             )}
             <span>{testResult.message}</span>
           </div>
@@ -273,18 +307,36 @@ export const PixelSettingsTab: React.FC = () => {
           </div>
 
           {/* Status Indicator */}
-          <div className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-100 flex items-center justify-between text-[11px]">
+          <div className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-100 flex items-center justify-between text-[11px] gap-2">
             <span className="text-blue-900 font-medium">حالة الكود في المتصفح:</span>
             <span className={`font-bold flex items-center gap-1 ${
-              fbEnabled && fbId.trim() ? 'text-emerald-700' : 'text-slate-500'
+              !fbEnabled || !cleanFbId
+                ? 'text-slate-500'
+                : isFbDirty
+                ? 'text-amber-700'
+                : isFbActiveInDOM
+                ? 'text-emerald-700'
+                : 'text-blue-700'
             }`}>
-              {fbEnabled && fbId.trim() ? (
+              {!cleanFbId ? (
+                <span>غير متصل (أدخل المعرف أعلاه)</span>
+              ) : !fbEnabled ? (
+                <span>معطّل</span>
+              ) : isFbDirty ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                  <span>غير محفوظ بعد — اضغط حفظ الإعدادات</span>
+                </>
+              ) : isFbActiveInDOM ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>جاهز للإرسال ({fbId.trim().slice(-4)}...)</span>
+                  <span>محفوظ ومفعّل في المتصفح ({cleanFbId.slice(-4)}...)</span>
                 </>
               ) : (
-                <span>غير متصل (أدخل المعرف أعلاه)</span>
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
+                  <span>محفوظ ({cleanFbId.slice(-4)}...) — اضغط تجربة فورية للتفعيل</span>
+                </>
               )}
             </span>
           </div>
@@ -352,18 +404,36 @@ export const PixelSettingsTab: React.FC = () => {
           </div>
 
           {/* Status Indicator */}
-          <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between text-[11px]">
+          <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between text-[11px] gap-2">
             <span className="text-slate-800 font-medium">حالة الكود في المتصفح:</span>
             <span className={`font-bold flex items-center gap-1 ${
-              ttEnabled && ttId.trim() ? 'text-emerald-700' : 'text-slate-500'
+              !ttEnabled || !cleanTtId
+                ? 'text-slate-500'
+                : isTtDirty
+                ? 'text-amber-700'
+                : isTtActiveInDOM
+                ? 'text-emerald-700'
+                : 'text-blue-700'
             }`}>
-              {ttEnabled && ttId.trim() ? (
+              {!cleanTtId ? (
+                <span>غير متصل (أدخل المعرف أعلاه)</span>
+              ) : !ttEnabled ? (
+                <span>معطّل</span>
+              ) : isTtDirty ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                  <span>غير محفوظ بعد — اضغط حفظ الإعدادات</span>
+                </>
+              ) : isTtActiveInDOM ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>جاهز للإرسال ({ttId.trim().slice(-4)}...)</span>
+                  <span>محفوظ ومفعّل في المتصفح ({cleanTtId.slice(-4)}...)</span>
                 </>
               ) : (
-                <span>غير متصل (أدخل المعرف أعلاه)</span>
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />
+                  <span>محفوظ ({cleanTtId.slice(-4)}...) — اضغط تجربة فورية للتفعيل</span>
+                </>
               )}
             </span>
           </div>
@@ -627,9 +697,18 @@ export const PixelSettingsTab: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-800">
-                      Dispatched ✅
-                    </span>
+                    {log.status === 'dispatched' ? (
+                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-800">
+                        Dispatched ✅
+                      </span>
+                    ) : (
+                      <span
+                        title={log.message || 'تعذر الإرسال'}
+                        className="text-[10px] font-bold text-rose-400 bg-rose-950 px-2 py-0.5 rounded-full border border-rose-800"
+                      >
+                        Error ❌
+                      </span>
+                    )}
                   </div>
                 </div>
               );

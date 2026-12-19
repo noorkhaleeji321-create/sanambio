@@ -41,6 +41,12 @@ export function getPixelLogHistory(): PixelLogEntry[] {
   return [...eventLogHistory];
 }
 
+let pixelLogSeq = 0;
+function nextPixelLogId(prefix: string): string {
+  pixelLogSeq += 1;
+  return `${prefix}-${Date.now()}-${pixelLogSeq}`;
+}
+
 function notifyLog(entry: PixelLogEntry) {
   eventLogHistory.unshift(entry);
   if (eventLogHistory.length > 50) {
@@ -55,10 +61,27 @@ function notifyLog(entry: PixelLogEntry) {
   });
 }
 
+export function clearPixelLogHistory() {
+  eventLogHistory.length = 0;
+}
+
 // Track initialization states
 let fbInitializedId: string | null = null;
 let ttInitializedId: string | null = null;
 let gaInitializedId: string | null = null;
+const fbInitializedIds = new Set<string>();
+const ttInitializedIds = new Set<string>();
+
+export function getPixelRuntimeStatus() {
+  return {
+    fbInitializedId,
+    ttInitializedId,
+    gaInitializedId,
+    hasFbq: typeof window !== 'undefined' && typeof window.fbq === 'function',
+    hasTtq: typeof window !== 'undefined' && Boolean(window.ttq && typeof window.ttq.track === 'function'),
+    hasGtag: typeof window !== 'undefined' && typeof window.gtag === 'function'
+  };
+}
 
 /**
  * Dynamically injects and initializes Meta (Facebook) Pixel
@@ -93,11 +116,12 @@ export function initFacebookPixel(pixelId: string): boolean {
       /* eslint-enable */
     }
 
-    if (fbInitializedId !== cleanId) {
+    if (!fbInitializedIds.has(cleanId)) {
       window.fbq('init', cleanId);
-      fbInitializedId = cleanId;
+      fbInitializedIds.add(cleanId);
       console.log(`%c[Meta Pixel] Initialized Pixel ID: ${cleanId}`, 'color: #1877F2; font-weight: bold;');
     }
+    fbInitializedId = cleanId;
     return true;
   } catch (err: any) {
     console.warn('Failed to init Facebook Pixel:', err);
@@ -159,13 +183,16 @@ export function initTiktokPixel(pixelId: string): boolean {
       /* eslint-enable */
     }
 
-    if (ttInitializedId !== cleanId) {
+    if (!ttInitializedIds.has(cleanId)) {
       if (window.ttq && typeof window.ttq.load === 'function') {
         window.ttq.load(cleanId);
-        ttInitializedId = cleanId;
+        ttInitializedIds.add(cleanId);
         console.log(`%c[TikTok Pixel] Initialized Pixel ID: ${cleanId}`, 'color: #EE1D52; font-weight: bold;');
+      } else {
+        return false;
       }
     }
+    ttInitializedId = cleanId;
     return true;
   } catch (err: any) {
     console.warn('Failed to init TikTok Pixel:', err);
@@ -291,7 +318,7 @@ export function dispatchPixelEvent(
         }
 
         notifyLog({
-          id: `fb-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+          id: nextPixelLogId('fb'),
           timestamp,
           platform: 'facebook',
           eventName: eventType,
@@ -307,7 +334,7 @@ export function dispatchPixelEvent(
         );
       } else {
         notifyLog({
-          id: `fb-${Date.now()}`,
+          id: nextPixelLogId('fb'),
           timestamp,
           platform: 'facebook',
           eventName: eventType,
@@ -409,7 +436,7 @@ export function dispatchPixelEvent(
         }
 
         notifyLog({
-          id: `tt-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+          id: nextPixelLogId('tt'),
           timestamp,
           platform: 'tiktok',
           eventName: eventType,
@@ -425,7 +452,7 @@ export function dispatchPixelEvent(
         );
       } else {
         notifyLog({
-          id: `tt-${Date.now()}`,
+          id: nextPixelLogId('tt'),
           timestamp,
           platform: 'tiktok',
           eventName: eventType,
@@ -477,7 +504,7 @@ export function dispatchPixelEvent(
     }
 
     notifyLog({
-      id: `gtm-${Date.now()}`,
+      id: nextPixelLogId('gtm'),
       timestamp,
       platform: 'google',
       eventName: eventType,
@@ -572,13 +599,17 @@ export function fireTestPixelEvent(settings?: PixelSettings): { success: boolean
 
   const fbActive = Boolean(settings.enableFacebookPixel && settings.facebookPixelId?.trim());
   const ttActive = Boolean(settings.enableTiktokPixel && settings.tiktokPixelId?.trim());
+  const gaActive = Boolean(settings.enableGoogleAnalytics && settings.googleAnalyticsId?.trim());
 
-  if (!fbActive && !ttActive) {
+  if (!fbActive && !ttActive && !gaActive) {
     return {
       success: false,
       message: 'يرجى إدخال وتفعيل معرف Facebook Pixel أو TikTok Pixel أولاً.'
     };
   }
+
+  // Ensure scripts are initialized immediately with the exact IDs being tested
+  syncPixelScripts(settings);
 
   // Dispatch Test ViewContent & InitiateCheckout
   dispatchPixelEvent('ViewContent', {
@@ -595,8 +626,31 @@ export function fireTestPixelEvent(settings?: PixelSettings): { success: boolean
     currency: 'MAD'
   }, settings);
 
+  const status = getPixelRuntimeStatus();
+  const readyTargets: string[] = [];
+  const failedTargets: string[] = [];
+
+  if (fbActive) {
+    (status.hasFbq && status.fbInitializedId === settings.facebookPixelId?.trim() ? readyTargets : failedTargets).push('Facebook Pixel');
+  }
+  if (ttActive) {
+    (status.hasTtq && status.ttInitializedId === settings.tiktokPixelId?.trim() ? readyTargets : failedTargets).push('TikTok Pixel');
+  }
+  if (gaActive) {
+    (status.hasGtag ? readyTargets : failedTargets).push('GA4');
+  }
+
+  if (readyTargets.length === 0) {
+    return {
+      success: false,
+      message: `تعذر تفعيل السكربت في المتصفح (${failedTargets.join('، ')}). تحقق من مانع الإعلانات (AdBlock) وحاول مجدداً.`
+    };
+  }
+
   return {
     success: true,
-    message: `تم إرسال حدث تجريبي بنجاح إلى: ${fbActive ? 'Facebook Pixel ' : ''}${ttActive ? 'TikTok Pixel' : ''}`
+    message: `تم إرسال حدثين تجريبيين (ViewContent و InitiateCheckout) إلى: ${readyTargets.join(' و ')} ✅${
+      failedTargets.length > 0 ? ` — تعذر تحميل: ${failedTargets.join('، ')}` : ''
+    }`
   };
 }
