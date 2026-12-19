@@ -2,7 +2,7 @@ import React from 'react';
 import { Award, ShieldCheck, Truck, MessageCircle, FileText } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatWhatsAppUrl, formatPhoneCallUrl } from '../lib/contactUtils';
-import { formatImageUrl } from '../lib/videoUtils';
+import { getCachedImageUrl } from '../lib/videoUtils';
 import type { PolicyTab } from '../App';
 
 const DEFAULT_LOGO =
@@ -16,7 +16,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onOpenPolicy }) => {
   const { settings } = useStore();
-  const logoSrc = formatImageUrl(
+  const logoSrc = getCachedImageUrl(
     settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage,
     DEFAULT_LOGO
   );

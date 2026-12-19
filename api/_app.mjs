@@ -357,8 +357,54 @@ app.use((req, _res, next) => {
   }
   next();
 });
+let publicStoreCache = null;
+let sitemapCache = null;
+const invalidatePublicCache = () => {
+  publicStoreCache = null;
+  sitemapCache = null;
+};
+const SUPA_STORAGE_PUBLIC_PREFIX = "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/";
+const SAFE_MEDIA_PATH_RE = /^(images|gallery|pain_areas|branding|media)\/[a-zA-Z0-9._-]+$/;
+app.get("/api/img", async (req, res) => {
+  try {
+    const imgPath = String(req.query?.path || "").trim();
+    if (!imgPath || imgPath.includes("..") || !SAFE_MEDIA_PATH_RE.test(imgPath)) {
+      res.status(400).type("text/plain").send("Invalid image path");
+      return;
+    }
+    const upstream = await fetch(`${SUPA_STORAGE_PUBLIC_PREFIX}${imgPath}`);
+    if (!upstream.ok) {
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+      res.status(upstream.status === 404 ? 404 : 502).send("Image not found");
+      return;
+    }
+    const contentType = upstream.headers.get("content-type") || "image/jpeg";
+    if (!contentType.startsWith("image/")) {
+      res.status(415).send("Unsupported media type");
+      return;
+    }
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable");
+    res.setHeader("CDN-Cache-Control", "public, max-age=31536000, immutable");
+    res.setHeader("Vercel-CDN-Cache-Control", "public, max-age=31536000, immutable");
+    const etag = upstream.headers.get("etag");
+    if (etag) res.setHeader("ETag", etag);
+    res.setHeader("Content-Length", String(buf.length));
+    res.end(buf);
+  } catch {
+    res.setHeader("Cache-Control", "public, max-age=30");
+    res.status(502).send("Upstream image error");
+  }
+});
 app.get("/api/store/public", async (_req, res) => {
   try {
+    res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=3600");
+    res.setHeader("CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+    if (publicStoreCache && Date.now() < publicStoreCache.expiresAt) {
+      res.json(publicStoreCache.payload);
+      return;
+    }
     const [{ data: settingsRow }, { data: offersRows }, { data: reviewsRows }] = await Promise.all([
       supabaseAdmin.from("store_settings").select("*").eq("id", "main").maybeSingle(),
       supabaseAdmin.from("offers").select("*").order("sort_order", { ascending: true }),
@@ -397,12 +443,14 @@ app.get("/api/store/public", async (_req, res) => {
     } else if (Array.isArray(sanitized?.extraState?.reviews)) {
       reviews = sanitized.extraState.reviews.filter((r) => r.status === "approved");
     }
-    res.json({
+    const payload = {
       settings: sanitized?.row || null,
       offers,
       reviews,
       hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
-    });
+    };
+    publicStoreCache = { payload, expiresAt: Date.now() + 6e4 };
+    res.json(payload);
   } catch (err) {
     res.status(500).json({ error: err?.message || "Failed to load public store data" });
   }
@@ -1121,6 +1169,7 @@ app.post("/api/admin/settings", requireAdmin, async (req, res) => {
       } catch {
       }
     }
+    invalidatePublicCache();
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u062D\u0641\u0638 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A" });
@@ -1243,17 +1292,8 @@ const resolveBaseUrl = (_req, canonicalUrl) => {
   return CANONICAL_ORIGIN;
 };
 const escapeXml = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-app.get("/robots.txt", async (req, res) => {
-  let canonicalUrl = "";
-  try {
-    const { data } = await supabaseAdmin.from("store_settings").select("about_story_p1").eq("id", "main").maybeSingle();
-    if (data?.about_story_p1) {
-      const parsed = JSON.parse(data.about_story_p1);
-      canonicalUrl = parsed?.settings?.seo?.canonicalUrl || "";
-    }
-  } catch {
-  }
-  const baseUrl = resolveBaseUrl(req, canonicalUrl);
+app.get("/robots.txt", (_req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
   res.type("text/plain; charset=utf-8").send(
     `User-agent: *
 Allow: /
@@ -1273,11 +1313,17 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: ${baseUrl}/sitemap.xml
+Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml
 `
   );
 });
 app.get("/sitemap.xml", async (req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
+  res.setHeader("CDN-Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  if (sitemapCache && Date.now() < sitemapCache.expiresAt) {
+    res.type("application/xml; charset=utf-8").send(sitemapCache.xml);
+    return;
+  }
   let canonicalUrl = "";
   let storeName = "Sanambio Maroc";
   let lastModIso = (/* @__PURE__ */ new Date()).toISOString().split("T")[0] + "T00:00:00+00:00";
@@ -1362,8 +1408,7 @@ app.get("/sitemap.xml", async (req, res) => {
       <image:geo_location>Morocco</image:geo_location>
     </image:image>`
   ).join("\n");
-  res.type("application/xml; charset=utf-8").send(
-    `<?xml version="1.0" encoding="UTF-8"?>
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
@@ -1377,8 +1422,9 @@ app.get("/sitemap.xml", async (req, res) => {
     <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(pageUrl)}" />
 ${imagesXml}
   </url>
-</urlset>`
-  );
+</urlset>`;
+  sitemapCache = { xml, expiresAt: Date.now() + 6e5 };
+  res.type("application/xml; charset=utf-8").send(xml);
 });
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "sanambio-api" });

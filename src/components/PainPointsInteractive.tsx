@@ -3,7 +3,7 @@ import { PAIN_AREAS } from '../data/initialData';
 import { Activity, ShieldAlert, Zap, HeartPulse, Sparkles, CheckCircle2, Clock, ArrowLeft, Stethoscope } from 'lucide-react';
 import { PainPoint } from '../types/store';
 import { useStore } from '../context/StoreContext';
-import { formatImageUrl } from '../lib/videoUtils';
+import { getCachedImageUrl } from '../lib/videoUtils';
 
 const PAIN_AREA_DEFAULT_IMAGES: Record<string, { image: string; title: string }> = {
   knee: {
@@ -40,7 +40,7 @@ export const PainPointsInteractive: React.FC = () => {
   const customOverride = settings.media?.painAreaImages?.[selectedArea.id] ||
     (selectedArea.id === 'knee' ? settings.media?.anatomicalImage : undefined);
 
-  const activeImage = formatImageUrl(customOverride || selectedArea.imageUrl, defaultInfo.image);
+  const activeImage = getCachedImageUrl(customOverride || selectedArea.imageUrl, defaultInfo.image);
   const activeDiagramTitle = selectedArea.diagramTitle || defaultInfo.title;
 
   const getIcon = (name: string) => {

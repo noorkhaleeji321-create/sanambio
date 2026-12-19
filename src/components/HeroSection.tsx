@@ -12,7 +12,7 @@ import {
   ChevronLeft
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatImageUrl } from '../lib/videoUtils';
+import { getCachedImageUrl } from '../lib/videoUtils';
 
 export const HeroSection: React.FC = () => {
   const { settings, offers, setSelectedOfferId } = useStore();
@@ -35,7 +35,7 @@ export const HeroSection: React.FC = () => {
   const allUrls = Array.from(
     new Set(
       rawOrderedUrls
-        .map((url) => formatImageUrl(url, ''))
+        .map((url) => getCachedImageUrl(url, ''))
         .filter((url): url is string => Boolean(url && url.trim()))
     )
   );

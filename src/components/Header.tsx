@@ -2,7 +2,7 @@ import React from 'react';
 import { Phone, MessageCircle, Truck, Lock } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatWhatsAppUrl, formatPhoneCallUrl } from '../lib/contactUtils';
-import { formatImageUrl } from '../lib/videoUtils';
+import { getCachedImageUrl } from '../lib/videoUtils';
 import { trackContactEvent } from '../lib/pixelEvents';
 
 const DEFAULT_LOGO =
@@ -24,7 +24,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
     trackContactEvent('phone', 'أيقونة الاتصال - رأس الصفحة', settings.pixel);
   };
 
-  const logoSrc = formatImageUrl(
+  const logoSrc = getCachedImageUrl(
     settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage,
     DEFAULT_LOGO
   );
@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
                 title="متصل الآن"
               >
                 <img
-                  src={formatImageUrl(networkIconSrc, DEFAULT_LOGO)}
+                  src={getCachedImageUrl(networkIconSrc, DEFAULT_LOGO)}
                   alt="متصل الآن"
                   width={14}
                   height={14}

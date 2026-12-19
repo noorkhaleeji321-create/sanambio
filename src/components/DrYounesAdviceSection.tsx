@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Play, ShieldCheck, Heart, Droplets, Stethoscope, Video, RefreshCw, ExternalLink } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { parseVideoUrl, formatImageUrl } from '../lib/videoUtils';
+import { parseVideoUrl, getCachedImageUrl } from '../lib/videoUtils';
 
 export const DrYounesAdviceSection: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -14,7 +14,7 @@ export const DrYounesAdviceSection: React.FC = () => {
   
   // Use custom poster if provided, or auto YouTube thumbnail if available, or fallback image
   const rawPoster = settings.media?.doctorVideoPoster || parsed.thumbnailUrl || 'https://img.youtube.com/vi/yPDfuwox5Oo/maxresdefault.jpg';
-  const posterUrl = formatImageUrl(rawPoster);
+  const posterUrl = getCachedImageUrl(rawPoster);
   const channelName = settings.media?.doctorChannelName || 'Dr. Younes Health';
   const subText = settings.media?.doctorSubText || 'الصحة مفهومة في 60 ثانية';
 

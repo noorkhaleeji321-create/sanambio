@@ -128,17 +128,8 @@ try {
   }
 } catch {}
 
-function preloadImageUrls(urls: (string | undefined | null)[]) {
-  if (typeof window === 'undefined') return;
-  const unique = Array.from(
-    new Set(urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())))
-  );
-  unique.forEach((url) => {
-    const img = new window.Image();
-    img.decoding = 'async';
-    img.src = url.trim();
-  });
-}
+// Images are lazy-loaded by components and served via Edge-cached /api/img?path=...
+// so we no longer eagerly preload all gallery/lifestyle images into uncached Supabase egress.
 
 const getVotedReviewIds = (): string[] => {
   try {
@@ -262,13 +253,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         }
       });
 
-      preloadImageUrls([
-        mergedMedia.logoUrl,
-        mergedMedia.heroProductImage,
-        mergedMedia.lifestyleImage,
-        ...(mergedMedia.productGallery || [])
-      ]);
-
       return nextSettings;
     });
   }, []);
@@ -276,36 +260,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const syncWithSupabase = useCallback(async () => {
     setIsLoadingFromSupabase(true);
     try {
-      // Fetch directly from Supabase AND from /api/store/public in parallel so Vercel cold starts never delay store media
-      const directPromise = fetchSettingsFromSupabase(INITIAL_SETTINGS)
-        .then((remote) => {
-          if (!remote) return false;
-          const clean = sanitizeCachedSettings(remote.settings);
-          if (clean.media?.productGallery) {
-            clean.media.productGallery = Array.from(
-              new Set(clean.media.productGallery.map((u) => u.trim()).filter(Boolean))
-            );
-          }
-          setSettings(clean);
-          preloadImageUrls([
-            clean.media?.logoUrl,
-            clean.media?.heroProductImage,
-            clean.media?.lifestyleImage,
-            ...(clean.media?.productGallery || [])
-          ]);
-          if (Array.isArray(remote.extraState?.offers) && remote.extraState.offers.length > 0) {
-            setOffers(remote.extraState.offers);
-          }
-          if (Array.isArray(remote.extraState?.reviews) && !adminTokenRef.current) {
-            setReviews(remote.extraState.reviews);
-          }
-          return true;
-        })
-        .catch(() => false);
-
-      const apiPromise = apiFetchPublicStore()
-        .then((publicData) => {
-          if (!publicData) return false;
+      // Prefer Edge-cached /api/store/public (s-maxage=300) to protect Supabase free quota;
+      // fall back to direct Supabase only if the API route fails.
+      let loaded = false;
+      try {
+        const publicData = await apiFetchPublicStore();
+        if (publicData) {
+          loaded = true;
           setHasGeminiKey(Boolean(publicData.hasGeminiKey));
           if (publicData.settings) {
             mergePublicSettings(publicData.settings);
@@ -316,12 +277,29 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           if (Array.isArray(publicData.reviews) && !adminTokenRef.current) {
             setReviews(publicData.reviews);
           }
-          return true;
-        })
-        .catch(() => false);
+        }
+      } catch {
+        loaded = false;
+      }
 
-      await Promise.race([directPromise, apiPromise]);
-      await Promise.allSettled([directPromise, apiPromise]);
+      if (!loaded) {
+        const remote = await fetchSettingsFromSupabase(INITIAL_SETTINGS).catch(() => null);
+        if (remote) {
+          const clean = sanitizeCachedSettings(remote.settings);
+          if (clean.media?.productGallery) {
+            clean.media.productGallery = Array.from(
+              new Set(clean.media.productGallery.map((u) => u.trim()).filter(Boolean))
+            );
+          }
+          setSettings(clean);
+          if (Array.isArray(remote.extraState?.offers) && remote.extraState.offers.length > 0) {
+            setOffers(remote.extraState.offers);
+          }
+          if (Array.isArray(remote.extraState?.reviews) && !adminTokenRef.current) {
+            setReviews(remote.extraState.reviews);
+          }
+        }
+      }
 
       if (adminTokenRef.current) {
         const adminData = await apiAdminBootstrap(adminTokenRef.current);
@@ -344,63 +322,10 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   }, [mergePublicSettings]);
 
-  // Initial public sync + public settings Realtime subscription
+  // Initial public sync (no anonymous Realtime WebSocket — protects Supabase free quota)
   useEffect(() => {
     syncWithSupabase();
-
-    const channel = supabase
-      .channel('public_settings_realtime')
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'store_settings' },
-        (payload) => {
-          if (payload.new) {
-            const raw = payload.new as any;
-            let extra: any = {};
-            if (raw.about_story_p1) {
-              try {
-                extra = JSON.parse(raw.about_story_p1);
-              } catch {
-                extra = {};
-              }
-            }
-            const extraSettings = { ...(extra.settings || {}) };
-            delete extraSettings.adminPin;
-
-            mergePublicSettings({
-              storeName: raw.store_name,
-              brandTagline: raw.store_slogan,
-              heroHeadline: raw.hero_headline,
-              heroSubheadline: raw.hero_subheadline,
-              phone: raw.phone,
-              whatsappNumber: raw.whatsapp,
-              announcementText: raw.announcement_text,
-              currency: raw.currency,
-              freeShippingThreshold: raw.free_shipping_threshold,
-              videoUrl: raw.video_url,
-              anatomyImageUrl: raw.anatomy_image_url,
-              desertBgImageUrl: raw.desert_bg_image_url,
-              facebookPixelId: raw.facebook_pixel_id,
-              tiktokPixelId: raw.tiktok_pixel_id,
-              aiBot: raw.ai_bot_settings,
-              media: raw.media,
-              payment: raw.payment_settings,
-              pixel: raw.pixel_settings,
-              extraSettings
-            });
-
-            if (Array.isArray(extra.offers) && extra.offers.length > 0) {
-              setOffers(extra.offers);
-            }
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [syncWithSupabase, mergePublicSettings]);
+  }, [syncWithSupabase]);
 
   // Authenticated Admin-only Realtime listener for Orders
   useEffect(() => {

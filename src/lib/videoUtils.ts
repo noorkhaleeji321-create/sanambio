@@ -28,6 +28,26 @@ export function formatImageUrl(url: string | undefined | null, fallback = ''): s
   return trimmed;
 }
 
+const SUPA_MEDIA_PREFIX = 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/';
+const SAFE_MEDIA_PATH_RE = /^(images|gallery|pain_areas|branding|media)\/[a-zA-Z0-9._-]+$/;
+
+/**
+ * Returns an Edge-cached URL (/api/img?path=...) for public Supabase store_media images
+ * so browsers and Vercel CDN cache them for 1 year instead of hitting uncached Supabase egress.
+ * Keep using formatImageUrl() for SEO/OG/JSON-LD tags that require full https:// URLs.
+ */
+export function getCachedImageUrl(url: string | undefined | null, fallback = ''): string {
+  const normalized = formatImageUrl(url, fallback);
+  if (!normalized) return '';
+  if (normalized.startsWith(SUPA_MEDIA_PREFIX)) {
+    const relPath = normalized.slice(SUPA_MEDIA_PREFIX.length).split('?')[0];
+    if (SAFE_MEDIA_PATH_RE.test(relPath)) {
+      return `/api/img?path=${encodeURIComponent(relPath)}`;
+    }
+  }
+  return normalized;
+}
+
 /**
  * Parses any video URL (YouTube, Vimeo, Google Drive, Loom, direct MP4/WebM)
  */
@@ -117,7 +137,7 @@ export function parseVideoUrl(url: string | undefined | null): ParsedVideo {
  * Compresses an image File using HTML5 Canvas to ensure base64 strings remain compact (<200KB)
  * for instant, error-free sync with Supabase database.
  */
-export function compressImageFile(file: File, maxWidth = 1200, maxHeight = 1200, quality = 0.75): Promise<string> {
+export function compressImageFile(file: File, maxWidth = 1000, maxHeight = 1000, quality = 0.78): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -148,7 +168,8 @@ export function compressImageFile(file: File, maxWidth = 1200, maxHeight = 1200,
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+          const webp = canvas.toDataURL('image/webp', quality);
+          resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality));
         } else {
           resolve(resultStr);
         }

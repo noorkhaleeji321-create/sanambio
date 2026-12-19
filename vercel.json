@@ -49,7 +49,7 @@
       "destination": "/api/index?__path=/sitemap.xml"
     },
     {
-      "source": "/api/((?!ai(?:/|$)|index$).*)",
+      "source": "/api/((?!ai(?:/|$)|img$|index$).*)",
       "destination": "/api/index?__path=/api/$1"
     },
     {
