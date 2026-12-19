@@ -1,11 +1,11 @@
 import {
-  GEMINI_MODEL,
   buildDoctorSystemPrompt,
   buildMultiTurnInput,
   createGeminiClient,
   getGeminiKey,
   mapGeminiError,
   readJsonBody,
+  runDoctorStream,
   sendJson,
   setCors
 } from '../../_ai.mjs';
@@ -69,27 +69,13 @@ export default async function handler(req, res) {
     const systemInstruction = buildDoctorSystemPrompt(settings, offers);
     const input = buildMultiTurnInput(history, userText);
 
-    const stream = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      system_instruction: systemInstruction,
-      input,
-      stream: true,
-      store: false,
-      generation_config: {
-        thinking_level: 'low'
+    const result = await runDoctorStream(ai, systemInstruction, input, writeEvent);
+    if (!result.ok) {
+      if (result.error?.message === 'EMPTY_REPLY') {
+        writeEvent({ type: 'error', code: 'EMPTY_REPLY', message: 'لم يصل رد من الذكاء الاصطناعي، يرجى إعادة المحاولة.' });
+      } else {
+        throw result.error;
       }
-    });
-
-    let fullText = '';
-    for await (const event of stream) {
-      if (event?.event_type === 'step.delta' && event?.delta?.type === 'text' && event?.delta?.text) {
-        fullText += event.delta.text;
-        writeEvent({ type: 'delta', text: event.delta.text });
-      }
-    }
-
-    if (!fullText.trim()) {
-      writeEvent({ type: 'error', code: 'EMPTY_REPLY', message: 'لم يصل رد من الذكاء الاصطناعي، يرجى إعادة المحاولة.' });
     } else {
       writeEvent({ type: 'done', source: 'gemini' });
     }

@@ -1,6 +1,7 @@
 import {
   GEMINI_MODEL,
   createGeminiClient,
+  extractInteractionText,
   getGeminiKey,
   mapGeminiError,
   sendJson,
@@ -40,14 +41,24 @@ export default async function handler(req, res) {
     }
 
     const ai = createGeminiClient(apiKey);
-    const interaction = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      input: 'أجب بكلمة واحدة فقط: متصل',
-      store: false,
-      generation_config: { thinking_level: 'minimal' }
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let interaction;
+    try {
+      interaction = await ai.interactions.create(
+        {
+          model: GEMINI_MODEL,
+          input: 'أجب بكلمة واحدة فقط: متصل',
+          store: false,
+          generation_config: { thinking_level: 'minimal' }
+        },
+        { signal: controller.signal }
+      );
+    } finally {
+      clearTimeout(timer);
+    }
 
-    const hasOutput = Boolean(interaction?.output_text && String(interaction.output_text).trim());
+    const hasOutput = Boolean(extractInteractionText(interaction));
     sendJson(res, 200, {
       success: true,
       code: 'OK',

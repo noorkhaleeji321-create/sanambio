@@ -257,7 +257,7 @@ function buildDoctorSystemPrompt(settings: any, offers: any[]): string {
   * الثمن: احسب له سعر العلبة الواحدة في الباقة الأوفر، وبيّن العلبة المجانية والتوصيل المجاني.
   * الثقة / الخوف من النصب: الدفع نقداً عند الاستلام (COD) بعد ما يوصل الموزع وتتفحص الطرد بنفسك، وضمان ${guaranteeDays} يوماً.
   * التوصيل: توصيل مجاني 100% لجميع مدن وقرى المغرب خلال ${delivery}.
-- العروض الرسمية الحالية من قاعدة البيانات (التزم بها حرفياً ولا تخترع عروضاً غير موجودة):
+- العروض الرسمية الحالية من قاعدة البيانات (التزم بها حرفياً ولا تخترع عروضاً أو أسعاراً قبل الخصم غير موجودة):
 ${offersList || '- يمكنك الاطلاع على العروض المتوفرة مباشرة في صفحة المتجر.'}
 - المخزون المتبقي اليوم: ${remainingStock} علبة/باقة فقط.
 ${whatsapp ? `- رقم الواتساب للدعم المباشر: ${whatsapp}` : ''}
@@ -281,6 +281,11 @@ function buildMultiTurnInput(history: any[], userText: string): any[] | string {
     cleaned.pop();
   }
 
+  // Strip any leading model turns (e.g. client-side welcome greeting) so history always begins with user_input
+  while (cleaned.length > 0 && cleaned[0].role !== 'user') {
+    cleaned.shift();
+  }
+
   if (cleaned.length === 0) {
     return userText;
   }
@@ -294,6 +299,41 @@ function buildMultiTurnInput(history: any[], userText: string): any[] | string {
     content: [{ type: 'text', text: userText }]
   });
   return steps;
+}
+
+const GEMINI_DOCTOR_MODEL = 'gemini-3.5-flash-lite';
+
+function getServerGeminiKey(): string {
+  const raw = process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || '';
+  return String(raw).trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+function extractInteractionText(interaction: any): string {
+  const direct = String(interaction?.output_text || '').trim();
+  if (direct) return direct;
+  const steps = Array.isArray(interaction?.steps) ? interaction.steps : [];
+  let combined = '';
+  for (const step of steps) {
+    if (step?.type === 'model_output' && Array.isArray(step.content)) {
+      for (const block of step.content) {
+        if (block?.type === 'text' && block?.text) {
+          combined += block.text;
+        }
+      }
+    }
+  }
+  return combined.trim();
+}
+
+function isNonRetryableGeminiError(err: any): boolean {
+  const msg = String(err?.message || err || '');
+  const status = Number(err?.status || err?.statusCode || 0);
+  return (
+    status === 401 ||
+    status === 403 ||
+    status === 429 ||
+    /api[_ ]?key|permission|unauth|quota|rate|resource_exhausted/i.test(msg)
+  );
 }
 
 function mapGeminiError(err: any): { code: string; httpStatus: number; message: string } {
@@ -311,6 +351,20 @@ function mapGeminiError(err: any): { code: string; httpStatus: number; message: 
       code: 'QUOTA_EXCEEDED',
       httpStatus: 429,
       message: 'تم الوصول إلى حد الطلبات المؤقت على مفتاح الذكاء الاصطناعي. حاول مرة أخرى بعد دقيقة.'
+    };
+  }
+  if (err?.name === 'AbortError' || err?.name === 'APIUserAbortError' || /abort|timed?\s*out|etimedout/i.test(msg)) {
+    return {
+      code: 'TIMEOUT',
+      httpStatus: 504,
+      message: 'تأخر رد الذكاء الاصطناعي عن الوقت المتوقع. يرجى إعادة إرسال سؤالك الآن.'
+    };
+  }
+  if (status === 404 || /not[_ ]?found/i.test(msg)) {
+    return {
+      code: 'MODEL_NOT_FOUND',
+      httpStatus: 502,
+      message: 'نموذج الذكاء الاصطناعي المحدد غير متاح حالياً. يرجى تحديث المشروع أو المحاولة لاحقاً.'
     };
   }
   return {
@@ -1197,7 +1251,7 @@ app.use((req, _res, next) => {
   // ---------------------------------------------------
   // Streaming SSE ChatGPT-like AI Doctor endpoint
   app.post('/api/ai/chat/stream', async (req: Request, res: Response) => {
-    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const apiKey = getServerGeminiKey();
     const userText = String(req.body?.userText || '').trim();
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-20) : [];
     const settings = req.body?.settings || {};
@@ -1228,35 +1282,74 @@ app.use((req, _res, next) => {
     try {
       const ai = new GoogleGenAI({
         apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
-      });
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        maxRetries: 0
+      } as any);
 
       const systemInstruction = buildDoctorSystemPrompt(settings, offers);
       const input = buildMultiTurnInput(history, userText);
+      const attempts = [
+        { model: GEMINI_DOCTOR_MODEL, thinkingLevel: 'low', timeoutMs: 15000 },
+        { model: GEMINI_DOCTOR_MODEL, thinkingLevel: 'minimal', timeoutMs: 12000 }
+      ];
 
-      const stream = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input,
-        stream: true,
-        store: false,
-        generation_config: {
-          thinking_level: 'low'
-        }
-      });
+      let succeeded = false;
+      let lastError: any = null;
+      for (const attempt of attempts) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), attempt.timeoutMs);
+        let fullText = '';
+        try {
+          const stream = await ai.interactions.create(
+            {
+              model: attempt.model,
+              system_instruction: systemInstruction,
+              input,
+              stream: true,
+              store: false,
+              generation_config: { thinking_level: attempt.thinkingLevel }
+            },
+            { signal: controller.signal } as any
+          );
 
-      let fullText = '';
-      for await (const event of stream as any) {
-        if (event?.event_type === 'step.delta' && event?.delta?.type === 'text' && event?.delta?.text) {
-          fullText += event.delta.text;
-          writeEvent({ type: 'delta', text: event.delta.text });
+          for await (const event of stream as any) {
+            if (event?.event_type === 'step.delta' && event?.delta?.type === 'text' && event?.delta?.text) {
+              fullText += event.delta.text;
+              writeEvent({ type: 'delta', text: event.delta.text });
+            } else if (event?.event_type === 'interaction.completed' && !fullText.trim()) {
+              const completedText = extractInteractionText(event?.interaction);
+              if (completedText) {
+                fullText += completedText;
+                writeEvent({ type: 'delta', text: completedText });
+              }
+            }
+          }
+
+          if (fullText.trim()) {
+            succeeded = true;
+            break;
+          }
+          lastError = new Error('EMPTY_REPLY');
+        } catch (err: any) {
+          if (fullText.trim()) {
+            succeeded = true;
+            break;
+          }
+          lastError = err;
+          if (isNonRetryableGeminiError(err)) {
+            break;
+          }
+        } finally {
+          clearTimeout(timer);
         }
       }
 
-      if (!fullText.trim()) {
+      if (succeeded) {
+        writeEvent({ type: 'done', source: 'gemini' });
+      } else if (lastError?.message === 'EMPTY_REPLY') {
         writeEvent({ type: 'error', code: 'EMPTY_REPLY', message: 'لم يصل رد من الذكاء الاصطناعي، يرجى إعادة المحاولة.' });
       } else {
-        writeEvent({ type: 'done', source: 'gemini' });
+        throw lastError;
       }
     } catch (err: any) {
       const mapped = mapGeminiError(err);
@@ -1268,7 +1361,7 @@ app.use((req, _res, next) => {
   });
 
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
-    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const apiKey = getServerGeminiKey();
     const userText = String(req.body?.userText || '').trim();
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-20) : [];
     const settings = req.body?.settings || {};
@@ -1289,27 +1382,50 @@ app.use((req, _res, next) => {
     try {
       const ai = new GoogleGenAI({
         apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
-      });
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        maxRetries: 0
+      } as any);
 
       const systemInstruction = buildDoctorSystemPrompt(settings, offers);
       const input = buildMultiTurnInput(history, userText);
+      const attempts = [
+        { model: GEMINI_DOCTOR_MODEL, thinkingLevel: 'low', timeoutMs: 15000 },
+        { model: GEMINI_DOCTOR_MODEL, thinkingLevel: 'minimal', timeoutMs: 12000 }
+      ];
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        system_instruction: systemInstruction,
-        input,
-        store: false,
-        generation_config: {
-          thinking_level: 'low'
+      let replyText = '';
+      let lastError: any = null;
+      for (const attempt of attempts) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), attempt.timeoutMs);
+        try {
+          const interaction = await ai.interactions.create(
+            {
+              model: attempt.model,
+              system_instruction: systemInstruction,
+              input,
+              store: false,
+              generation_config: { thinking_level: attempt.thinkingLevel }
+            },
+            { signal: controller.signal } as any
+          );
+          replyText = extractInteractionText(interaction);
+          if (replyText) break;
+          lastError = new Error('EMPTY_REPLY');
+        } catch (err: any) {
+          lastError = err;
+          if (isNonRetryableGeminiError(err)) break;
+        } finally {
+          clearTimeout(timer);
         }
-      });
-
-      const replyText = String(interaction?.output_text || '').trim();
+      }
 
       if (!replyText) {
-        res.status(502).json({ error: 'لم يرجع الخادم نصاً صالحاً', code: 'EMPTY_REPLY' });
-        return;
+        if (lastError?.message === 'EMPTY_REPLY') {
+          res.status(502).json({ error: 'لم يرجع الخادم نصاً صالحاً', code: 'EMPTY_REPLY' });
+          return;
+        }
+        throw lastError;
       }
 
       res.json({ text: replyText, source: 'gemini' });
@@ -1771,7 +1887,7 @@ app.use((req, _res, next) => {
   });
 
   app.post('/api/ai/test', requireAdmin, async (_req: Request, res: Response) => {
-    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    const apiKey = getServerGeminiKey();
     if (!apiKey) {
       res.json({
         success: false,
@@ -1783,19 +1899,30 @@ app.use((req, _res, next) => {
     try {
       const ai = new GoogleGenAI({
         apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
-      });
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: 'أجب بكلمة واحدة فقط: متصل',
-        store: false,
-        generation_config: { thinking_level: 'minimal' }
-      });
-      if (interaction?.output_text) {
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        maxRetries: 0
+      } as any);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      let interaction: any;
+      try {
+        interaction = await ai.interactions.create(
+          {
+            model: GEMINI_DOCTOR_MODEL,
+            input: 'أجب بكلمة واحدة فقط: متصل',
+            store: false,
+            generation_config: { thinking_level: 'minimal' }
+          },
+          { signal: controller.signal } as any
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+      if (extractInteractionText(interaction)) {
         res.json({
           success: true,
           code: 'OK',
-          message: 'اتصال خادم الذكاء الاصطناعي نشط ويعمل الآن (gemini-helium)! ✅'
+          message: `اتصال خادم الذكاء الاصطناعي نشط ويعمل الآن (${GEMINI_DOCTOR_MODEL})! ✅`
         });
       } else {
         res.json({
@@ -1805,11 +1932,11 @@ app.use((req, _res, next) => {
         });
       }
     } catch (err: any) {
-      const msg = String(err?.message || 'خطأ غير معروف');
+      const mapped = mapGeminiError(err);
       res.json({
         success: false,
-        code: 'UPSTREAM_ERROR',
-        message: `تعذر الاتصال بخادم الذكاء الاصطناعي: ${msg}`
+        code: mapped.code,
+        message: `تعذر الاتصال بخادم الذكاء الاصطناعي: ${mapped.message}`
       });
     }
   });

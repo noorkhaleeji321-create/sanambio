@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 
-export const GEMINI_MODEL = 'gemini-helium';
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const SESSION_SECRET = process.env.SESSION_SECRET || 'sanambio-admin-secret-session-token-key-2026';
 
 export function setCors(res) {
@@ -29,7 +29,8 @@ export function getGeminiKey() {
 export function createGeminiClient(apiKey) {
   return new GoogleGenAI({
     apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    maxRetries: 0
   });
 }
 
@@ -159,7 +160,7 @@ export function buildDoctorSystemPrompt(settings, offers) {
   * الثمن: احسب له سعر العلبة الواحدة في الباقة الأوفر، وبيّن العلبة المجانية والتوصيل المجاني.
   * الثقة / الخوف من النصب: الدفع نقداً عند الاستلام (COD) بعد ما يوصل الموزع وتتفحص الطرد بنفسك، وضمان ${guaranteeDays} يوماً.
   * التوصيل: توصيل مجاني 100% لجميع مدن وقرى المغرب خلال ${delivery}.
-- العروض الرسمية الحالية من قاعدة البيانات (التزم بها حرفياً ولا تخترع عروضاً غير موجودة):
+- العروض الرسمية الحالية من قاعدة البيانات (التزم بها حرفياً ولا تخترع عروضاً أو أسعاراً قبل الخصم غير موجودة):
 ${offersList || '- يمكنك الاطلاع على العروض المتوفرة مباشرة في صفحة المتجر.'}
 - المخزون المتبقي اليوم: ${remainingStock} علبة/باقة فقط.
 ${whatsapp ? `- رقم الواتساب للدعم المباشر: ${whatsapp}` : ''}
@@ -186,6 +187,11 @@ export function buildMultiTurnInput(history, userText) {
     cleaned.pop();
   }
 
+  // Strip any leading model turns (e.g. client-side welcome greeting) so history always begins with user_input
+  while (cleaned.length > 0 && cleaned[0].role !== 'user') {
+    cleaned.shift();
+  }
+
   if (cleaned.length === 0) {
     return userText;
   }
@@ -199,6 +205,34 @@ export function buildMultiTurnInput(history, userText) {
     content: [{ type: 'text', text: userText }]
   });
   return steps;
+}
+
+export function extractInteractionText(interaction) {
+  const direct = String(interaction?.output_text || '').trim();
+  if (direct) return direct;
+  const steps = Array.isArray(interaction?.steps) ? interaction.steps : [];
+  let combined = '';
+  for (const step of steps) {
+    if (step?.type === 'model_output' && Array.isArray(step.content)) {
+      for (const block of step.content) {
+        if (block?.type === 'text' && block?.text) {
+          combined += block.text;
+        }
+      }
+    }
+  }
+  return combined.trim();
+}
+
+export function isNonRetryableGeminiError(err) {
+  const msg = String(err?.message || err || '');
+  const status = Number(err?.status || err?.statusCode || 0);
+  return (
+    status === 401 ||
+    status === 403 ||
+    status === 429 ||
+    /api[_ ]?key|permission|unauth|quota|rate|resource_exhausted/i.test(msg)
+  );
 }
 
 export function mapGeminiError(err) {
@@ -218,9 +252,122 @@ export function mapGeminiError(err) {
       message: 'تم الوصول إلى حد الطلبات المؤقت على مفتاح الذكاء الاصطناعي. حاول مرة أخرى بعد دقيقة.'
     };
   }
+  if (err?.name === 'AbortError' || err?.name === 'APIUserAbortError' || /abort|timed?\s*out|etimedout/i.test(msg)) {
+    return {
+      code: 'TIMEOUT',
+      httpStatus: 504,
+      message: 'تأخر رد الذكاء الاصطناعي عن الوقت المتوقع. يرجى إعادة إرسال سؤالك الآن.'
+    };
+  }
+  if (status === 404 || /not[_ ]?found/i.test(msg)) {
+    return {
+      code: 'MODEL_NOT_FOUND',
+      httpStatus: 502,
+      message: 'نموذج الذكاء الاصطناعي المحدد غير متاح حالياً. يرجى تحديث المشروع أو المحاولة لاحقاً.'
+    };
+  }
   return {
     code: 'UPSTREAM_ERROR',
     httpStatus: 502,
     message: msg || 'تعذر الاتصال بخادم الذكاء الاصطناعي حالياً.'
   };
+}
+
+export async function runDoctorStream(ai, systemInstruction, input, writeEvent) {
+  const attempts = [
+    { model: GEMINI_MODEL, thinkingLevel: 'low', timeoutMs: 15000 },
+    { model: GEMINI_MODEL, thinkingLevel: 'minimal', timeoutMs: 12000 }
+  ];
+
+  let lastError = null;
+  for (let i = 0; i < attempts.length; i++) {
+    const attempt = attempts[i];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), attempt.timeoutMs);
+    let fullText = '';
+
+    try {
+      const stream = await ai.interactions.create(
+        {
+          model: attempt.model,
+          system_instruction: systemInstruction,
+          input,
+          stream: true,
+          store: false,
+          generation_config: { thinking_level: attempt.thinkingLevel }
+        },
+        { signal: controller.signal }
+      );
+
+      for await (const event of stream) {
+        if (event?.event_type === 'step.delta' && event?.delta?.type === 'text' && event?.delta?.text) {
+          fullText += event.delta.text;
+          writeEvent({ type: 'delta', text: event.delta.text });
+        } else if (event?.event_type === 'interaction.completed' && !fullText.trim()) {
+          const completedText = extractInteractionText(event?.interaction);
+          if (completedText) {
+            fullText += completedText;
+            writeEvent({ type: 'delta', text: completedText });
+          }
+        }
+      }
+
+      if (fullText.trim()) {
+        return { ok: true, model: attempt.model };
+      }
+      lastError = new Error('EMPTY_REPLY');
+    } catch (err) {
+      if (fullText.trim()) {
+        return { ok: true, model: attempt.model };
+      }
+      lastError = err;
+      if (isNonRetryableGeminiError(err)) {
+        break;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { ok: false, error: lastError };
+}
+
+export async function runDoctorReply(ai, systemInstruction, input) {
+  const attempts = [
+    { model: GEMINI_MODEL, thinkingLevel: 'low', timeoutMs: 15000 },
+    { model: GEMINI_MODEL, thinkingLevel: 'minimal', timeoutMs: 12000 }
+  ];
+
+  let lastError = null;
+  for (let i = 0; i < attempts.length; i++) {
+    const attempt = attempts[i];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), attempt.timeoutMs);
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model: attempt.model,
+          system_instruction: systemInstruction,
+          input,
+          store: false,
+          generation_config: { thinking_level: attempt.thinkingLevel }
+        },
+        { signal: controller.signal }
+      );
+      const replyText = extractInteractionText(interaction);
+      if (replyText) {
+        return { ok: true, text: replyText, model: attempt.model };
+      }
+      lastError = new Error('EMPTY_REPLY');
+    } catch (err) {
+      lastError = err;
+      if (isNonRetryableGeminiError(err)) {
+        break;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { ok: false, error: lastError };
 }

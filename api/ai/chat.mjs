@@ -1,11 +1,11 @@
 import {
-  GEMINI_MODEL,
   buildDoctorSystemPrompt,
   buildMultiTurnInput,
   createGeminiClient,
   getGeminiKey,
   mapGeminiError,
   readJsonBody,
+  runDoctorReply,
   sendJson,
   setCors
 } from '../_ai.mjs';
@@ -49,23 +49,16 @@ export default async function handler(req, res) {
     const systemInstruction = buildDoctorSystemPrompt(settings, offers);
     const input = buildMultiTurnInput(history, userText);
 
-    const interaction = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      system_instruction: systemInstruction,
-      input,
-      store: false,
-      generation_config: {
-        thinking_level: 'low'
+    const result = await runDoctorReply(ai, systemInstruction, input);
+    if (!result.ok) {
+      if (result.error?.message === 'EMPTY_REPLY') {
+        sendJson(res, 502, { error: 'لم يرجع الخادم نصاً صالحاً، يرجى إعادة المحاولة.', code: 'EMPTY_REPLY' });
+        return;
       }
-    });
-
-    const replyText = String(interaction?.output_text || '').trim();
-    if (!replyText) {
-      sendJson(res, 502, { error: 'لم يرجع الخادم نصاً صالحاً، يرجى إعادة المحاولة.', code: 'EMPTY_REPLY' });
-      return;
+      throw result.error;
     }
 
-    sendJson(res, 200, { text: replyText, source: 'gemini' });
+    sendJson(res, 200, { text: result.text, source: 'gemini' });
   } catch (err) {
     const mapped = mapGeminiError(err);
     console.warn('Vercel /api/ai/chat error:', mapped.code, mapped.message);
