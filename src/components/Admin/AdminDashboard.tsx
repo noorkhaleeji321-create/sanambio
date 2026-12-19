@@ -16,6 +16,7 @@ import { AiDoctorTab } from './tabs/AiDoctorTab';
 import { SettingsTab } from './tabs/SettingsTab';
 import { PixelSettingsTab } from './tabs/PixelSettingsTab';
 import { SeoTab } from './tabs/SeoTab';
+import { DatabaseQuotaTab } from './tabs/DatabaseQuotaTab';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -31,6 +32,7 @@ import {
   Bot,
   Target,
   Search,
+  Database,
   LogOut
 } from 'lucide-react';
 
@@ -43,6 +45,7 @@ type AdminTab =
   | 'payment'
   | 'pixel'
   | 'seo'
+  | 'quota'
   | 'reviews'
   | 'coupons'
   | 'ai'
@@ -271,6 +274,18 @@ export const AdminDashboard: React.FC = () => {
           </button>
 
           <button
+            onClick={() => setActiveTab('quota')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'quota'
+                ? 'bg-emerald-500 text-slate-950 font-black shadow-md'
+                : 'text-emerald-300 hover:bg-slate-800 font-bold'
+            }`}
+          >
+            <Database className="w-3.5 h-3.5" />
+            <span>استهلاك Supabase</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('settings')}
             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'settings' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-300 hover:bg-slate-800'
@@ -340,6 +355,7 @@ export const AdminDashboard: React.FC = () => {
         {activeTab === 'ai' && <AiDoctorTab />}
         {activeTab === 'pixel' && <PixelSettingsTab />}
         {activeTab === 'seo' && <SeoTab />}
+        {activeTab === 'quota' && <DatabaseQuotaTab />}
         {activeTab === 'settings' && <SettingsTab />}
       </main>
 

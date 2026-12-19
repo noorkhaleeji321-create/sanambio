@@ -614,3 +614,83 @@ export async function apiAdminDeleteReview(token: string, reviewId: string): Pro
   }
   return await deleteReviewFromSupabase(reviewId);
 }
+
+export interface QuotaTableStat {
+  table: string;
+  label: string;
+  rows: number;
+  bytes: number;
+}
+
+export interface QuotaStorageFolderStat {
+  folder: string;
+  fileCount: number;
+  bytes: number;
+}
+
+export interface QuotaLargeFile {
+  folder: string;
+  name: string;
+  bytes: number;
+  contentType: string;
+  createdAt?: string;
+}
+
+export interface QuotaStatsResponse {
+  source: 'measured' | 'estimated';
+  measuredAt: string;
+  cached?: boolean;
+  cooldownRemainingSec?: number;
+  tables: QuotaTableStat[];
+  totalPayloadBytes: number;
+  publicStoreBytes: number;
+  storage: {
+    bucket: string;
+    totalBytes: number;
+    totalFiles: number;
+    folders: QuotaStorageFolderStat[];
+    largeFiles: QuotaLargeFile[];
+    duplicateSizeGroups: number;
+    error: string | null;
+  };
+  limits: {
+    dbSizeBytes: number;
+    storageBytes: number;
+    egressBytesPerMonth: number;
+    mauPerMonth: number;
+    realtimePeakConnections: number;
+  };
+  runtime?: {
+    startedAt: string;
+    publicStoreHits: number;
+    publicStoreMisses: number;
+    sitemapHits: number;
+    sitemapMisses: number;
+    imgProxyHits: number;
+    imgProxyErrors: number;
+    adminBootstrapCalls: number;
+    dbReads: number;
+    dbWrites: number;
+  };
+}
+
+export async function apiAdminQuotaStats(
+  token: string,
+  forceRefresh = false
+): Promise<QuotaStatsResponse | null> {
+  if (isDirectToken(token)) return null;
+  try {
+    const query = forceRefresh ? '?refresh=1' : '';
+    const res = await fetch(`/api/admin/quota-stats${query}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.includes('application/json')) {
+      return await res.json();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+

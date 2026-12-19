@@ -424,6 +424,19 @@ app.use((req, _res, next) => {
   // ---------------------------------------------------
   let publicStoreCache: { payload: any; expiresAt: number } | null = null;
   let sitemapCache: { xml: string; expiresAt: number } | null = null;
+  let quotaStatsCache: { payload: any; expiresAt: number; fetchedAt: number } | null = null;
+  const runtimeQuotaStats = {
+    startedAt: new Date().toISOString(),
+    publicStoreHits: 0,
+    publicStoreMisses: 0,
+    sitemapHits: 0,
+    sitemapMisses: 0,
+    imgProxyHits: 0,
+    imgProxyErrors: 0,
+    adminBootstrapCalls: 0,
+    dbReads: 0,
+    dbWrites: 0
+  };
   const invalidatePublicCache = () => {
     publicStoreCache = null;
     sitemapCache = null;
@@ -441,16 +454,19 @@ app.use((req, _res, next) => {
       }
       const upstream = await fetch(`${SUPA_STORAGE_PUBLIC_PREFIX}${imgPath}`);
       if (!upstream.ok) {
+        runtimeQuotaStats.imgProxyErrors += 1;
         res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
         res.status(upstream.status === 404 ? 404 : 502).send('Image not found');
         return;
       }
       const contentType = upstream.headers.get('content-type') || 'image/jpeg';
       if (!contentType.startsWith('image/')) {
+        runtimeQuotaStats.imgProxyErrors += 1;
         res.status(415).send('Unsupported media type');
         return;
       }
       const buf = Buffer.from(await upstream.arrayBuffer());
+      runtimeQuotaStats.imgProxyHits += 1;
       res.setHeader('Content-Type', contentType);
       res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
       res.setHeader('CDN-Cache-Control', 'public, max-age=31536000, immutable');
@@ -460,6 +476,7 @@ app.use((req, _res, next) => {
       res.setHeader('Content-Length', String(buf.length));
       res.end(buf);
     } catch {
+      runtimeQuotaStats.imgProxyErrors += 1;
       res.setHeader('Cache-Control', 'public, max-age=30');
       res.status(502).send('Upstream image error');
     }
@@ -473,9 +490,12 @@ app.use((req, _res, next) => {
       res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=3600');
       res.setHeader('CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
       if (publicStoreCache && Date.now() < publicStoreCache.expiresAt) {
+        runtimeQuotaStats.publicStoreHits += 1;
         res.json(publicStoreCache.payload);
         return;
       }
+      runtimeQuotaStats.publicStoreMisses += 1;
+      runtimeQuotaStats.dbReads += 3;
 
       const [{ data: settingsRow }, { data: offersRows }, { data: reviewsRows }] = await Promise.all([
         supabaseAdmin.from('store_settings').select('*').eq('id', 'main').maybeSingle(),
@@ -1086,6 +1106,8 @@ app.use((req, _res, next) => {
 
   app.get('/api/admin/bootstrap', requireAdmin, async (_req: Request, res: Response) => {
     try {
+      runtimeQuotaStats.adminBootstrapCalls += 1;
+      runtimeQuotaStats.dbReads += 4;
       const [{ data: ordersRows }, { data: customersRows }, { data: reviewsRows }, { data: couponsRows }] = await Promise.all([
         supabaseAdmin.from('orders').select('*').order('created_at', { ascending: false }),
         supabaseAdmin.from('customers').select('*').order('updated_at', { ascending: false }),
@@ -1391,6 +1413,7 @@ app.use((req, _res, next) => {
       }
 
       invalidatePublicCache();
+      runtimeQuotaStats.dbWrites += 1;
       res.json({ success: true });
     } catch (err: any) {
       res.status(500).json({ error: err?.message || 'فشل حفظ الإعدادات' });
@@ -1570,9 +1593,12 @@ Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
     res.setHeader('CDN-Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     if (sitemapCache && Date.now() < sitemapCache.expiresAt) {
+      runtimeQuotaStats.sitemapHits += 1;
       res.type('application/xml; charset=utf-8').send(sitemapCache.xml);
       return;
     }
+    runtimeQuotaStats.sitemapMisses += 1;
+    runtimeQuotaStats.dbReads += 1;
 
     let canonicalUrl = '';
     let storeName = 'Sanambio Maroc';
@@ -1682,6 +1708,153 @@ ${imagesXml}
 </urlset>`;
     sitemapCache = { xml, expiresAt: Date.now() + 10 * 60_000 };
     res.type('application/xml; charset=utf-8').send(xml);
+  });
+
+  app.get('/api/admin/quota-stats', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const forceRefresh = String(req.query?.refresh || '') === '1';
+      const now = Date.now();
+      const cooldownOk = !quotaStatsCache || now - quotaStatsCache.fetchedAt >= 30_000;
+
+      if (quotaStatsCache && (!forceRefresh || !cooldownOk) && now < quotaStatsCache.expiresAt) {
+        res.json({
+          ...quotaStatsCache.payload,
+          cached: true,
+          cooldownRemainingSec: forceRefresh && !cooldownOk ? Math.ceil((30_000 - (now - quotaStatsCache.fetchedAt)) / 1000) : 0,
+          runtime: { ...runtimeQuotaStats }
+        });
+        return;
+      }
+
+      runtimeQuotaStats.dbReads += 6;
+      const [
+        { data: settingsRows },
+        { data: offersRows },
+        { data: reviewsRows },
+        { data: ordersRows },
+        { data: customersRows },
+        { data: couponsRows }
+      ] = await Promise.all([
+        supabaseAdmin.from('store_settings').select('*'),
+        supabaseAdmin.from('offers').select('*'),
+        supabaseAdmin.from('reviews').select('*'),
+        supabaseAdmin.from('orders').select('*'),
+        supabaseAdmin.from('customers').select('*'),
+        supabaseAdmin.from('coupons').select('*')
+      ]);
+
+      const measureTable = (table: string, label: string, rows: any[] | null) => {
+        const list = Array.isArray(rows) ? rows : [];
+        let bytes = 0;
+        try {
+          bytes = Buffer.byteLength(JSON.stringify(list), 'utf8');
+        } catch {
+          bytes = 0;
+        }
+        return { table, label, rows: list.length, bytes };
+      };
+
+      const tables = [
+        measureTable('store_settings', 'إعدادات المتجر والميديا', settingsRows),
+        measureTable('offers', 'الباقات والعروض', offersRows),
+        measureTable('reviews', 'التقييمات', reviewsRows),
+        measureTable('orders', 'الطلبيات', ordersRows),
+        measureTable('customers', 'الزبائن', customersRows),
+        measureTable('coupons', 'كوبونات الخصم', couponsRows)
+      ];
+
+      const totalPayloadBytes = tables.reduce((sum, t) => sum + t.bytes, 0);
+
+      // List Supabase Storage bucket metadata per folder (read-only)
+      const STORAGE_FOLDERS = ['images', 'gallery', 'pain_areas', 'branding', 'media'] as const;
+      const storageFolders: { folder: string; fileCount: number; bytes: number }[] = [];
+      const largeFiles: { folder: string; name: string; bytes: number; contentType: string; createdAt?: string }[] = [];
+      const sizeMap = new Map<number, number>();
+      let storageError: string | null = null;
+
+      await Promise.all(
+        STORAGE_FOLDERS.map(async (folder) => {
+          try {
+            const { data: items, error } = await supabaseAdmin.storage
+              .from('store_media')
+              .list(folder, { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
+            if (error) {
+              storageError = error.message || 'تعذر قراءة بيانات التخزين';
+              storageFolders.push({ folder, fileCount: 0, bytes: 0 });
+              return;
+            }
+            const files = Array.isArray(items)
+              ? items.filter((item: any) => item && item.name && item.metadata && typeof item.metadata.size === 'number')
+              : [];
+            let folderBytes = 0;
+            for (const f of files) {
+              const size = Number(f.metadata?.size || 0);
+              folderBytes += size;
+              if (size > 0) {
+                sizeMap.set(size, (sizeMap.get(size) || 0) + 1);
+              }
+              if (size >= 300 * 1024) {
+                largeFiles.push({
+                  folder,
+                  name: String(f.name),
+                  bytes: size,
+                  contentType: String(f.metadata?.mimetype || 'image/*'),
+                  createdAt: f.created_at || undefined
+                });
+              }
+            }
+            storageFolders.push({ folder, fileCount: files.length, bytes: folderBytes });
+          } catch {
+            storageError = 'تعذر الاتصال بخدمة التخزين';
+            storageFolders.push({ folder, fileCount: 0, bytes: 0 });
+          }
+        })
+      );
+
+      storageFolders.sort((a, b) => b.bytes - a.bytes);
+      largeFiles.sort((a, b) => b.bytes - a.bytes);
+
+      const totalStorageBytes = storageFolders.reduce((sum, f) => sum + f.bytes, 0);
+      const totalStorageFiles = storageFolders.reduce((sum, f) => sum + f.fileCount, 0);
+      const duplicateSizeGroups = Array.from(sizeMap.entries()).filter(([bytes, count]) => bytes >= 50 * 1024 && count >= 2).length;
+      const publicStoreBytes = tables
+        .filter((t) => ['store_settings', 'offers', 'reviews'].includes(t.table))
+        .reduce((sum, t) => sum + t.bytes, 0);
+
+      const payload = {
+        source: 'measured' as const,
+        measuredAt: new Date().toISOString(),
+        tables,
+        totalPayloadBytes,
+        publicStoreBytes: Math.max(publicStoreBytes, 1024),
+        storage: {
+          bucket: 'store_media',
+          totalBytes: totalStorageBytes,
+          totalFiles: totalStorageFiles,
+          folders: storageFolders,
+          largeFiles: largeFiles.slice(0, 12),
+          duplicateSizeGroups,
+          error: storageError
+        },
+        limits: {
+          dbSizeBytes: 500 * 1024 * 1024,
+          storageBytes: 1024 * 1024 * 1024,
+          egressBytesPerMonth: 5 * 1024 * 1024 * 1024,
+          mauPerMonth: 50_000,
+          realtimePeakConnections: 200
+        }
+      };
+
+      quotaStatsCache = { payload, fetchedAt: now, expiresAt: now + 5 * 60_000 };
+      res.json({
+        ...payload,
+        cached: false,
+        cooldownRemainingSec: 0,
+        runtime: { ...runtimeQuotaStats }
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'تعذر قياس استهلاك قاعدة البيانات' });
+    }
   });
 
   app.get('/api/health', (_req: Request, res: Response) => {
