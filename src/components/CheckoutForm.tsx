@@ -20,6 +20,7 @@ import {
 import type { Order, PaymentMethod } from '../types/store';
 import { formatWhatsAppUrl } from '../lib/contactUtils';
 import { trackPurchaseEvent, trackInitiateCheckoutEvent, trackContactEvent } from '../lib/pixelEvents';
+import { trackStoreEvent } from '../lib/analytics';
 import { validateMoroccanPhone, checkDuplicatePhoneOrder, recordSubmittedPhone } from '../lib/spamProtection';
 
 interface CheckoutFormProps {
@@ -99,6 +100,7 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
   const handleInputFocus = () => {
     if (!hasTriggeredInitiateCheckout && currentOffer) {
       setHasTriggeredInitiateCheckout(true);
+      trackStoreEvent('start_checkout', undefined, { oncePerVisit: true });
       trackInitiateCheckoutEvent(
         {
           name: currentOffer.title,
@@ -113,6 +115,7 @@ export const CheckoutForm: React.FC<CheckoutFormProps> = ({
   const handleApplyCoupon = async () => {
     const clean = couponCode.trim();
     if (!clean || isApplyingCoupon) return;
+    trackStoreEvent('apply_coupon');
     setIsApplyingCoupon(true);
     try {
       const res = await applyCouponAsync(clean, basePrice);

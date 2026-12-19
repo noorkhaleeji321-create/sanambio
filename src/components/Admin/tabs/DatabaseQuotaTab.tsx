@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   SlidersHorizontal
 } from 'lucide-react';
+import { RealStoreAnalyticsSection } from './RealStoreAnalyticsSection';
 
 type ProjectionMode = 'cached' | 'uncached';
 
@@ -287,14 +288,17 @@ export const DatabaseQuotaTab: React.FC = () => {
         </button>
       </div>
 
-      {/* Honest Data Notice */}
+      {/* Real Visitors & In-Store Actions Section (Zero Fake Data) */}
+      <RealStoreAnalyticsSection analytics={stats?.analytics} isLoading={isLoading} />
+
+      {/* Honest Data Notice for Quota Estimator Below */}
       <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
         <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
         <p>
-          لا يتيح Supabase قراءة فاتورة الحساب أو عداد Egress الرسمي من واجهة التطبيق دون رمز إدارة المشروع. لذلك
-          تعرض هذه الشاشة <strong className="font-bold text-slate-900">أحجام البيانات والتخزين الحقيقية</strong> مقاسة
-          بضغط منخفض (مع كاش 5 دقائق)، بينما <strong className="font-bold text-slate-900">القراءات والكتابة وحركة البيانات الشهرية</strong>{' '}
-          هي <strong className="font-bold text-slate-900">بيانات تقديرية</strong> مبنية على حجم المتجر الفعلي ومعطيات المحاكي بالأسفل.
+          قسم الزيارات بالأعلى يعرض <strong className="font-bold text-slate-900">أرقاماً حقيقية مسجلة من المتجر</strong>، كما
+          تعرض البطاقات بالأسفل <strong className="font-bold text-slate-900">أحجام الجداول والتخزين الحقيقية</strong>. أما
+          تقديرات <strong className="font-bold text-slate-900">حركة البيانات Egress الشهرية</strong> في المحاكي فهي
+          استشرافية لأن Supabase لا يوفر عداد الفوترة الرسمي بدون رمز إدارة المشروع.
         </p>
       </div>
 

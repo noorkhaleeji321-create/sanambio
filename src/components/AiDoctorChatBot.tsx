@@ -15,6 +15,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { ChatMessage, streamChatMessageFromGemini } from '../lib/geminiBot';
 import { formatWhatsAppUrl } from '../lib/contactUtils';
+import { trackStoreEvent } from '../lib/analytics';
 
 function renderRichText(text: string): React.ReactNode {
   const renderInlineBold = (str: string) => {
@@ -259,7 +260,10 @@ export const AiDoctorChatBot: React.FC = () => {
         {!isOpen && (
           <button
             type="button"
-            onClick={() => setIsOpen(true)}
+            onClick={() => {
+              setIsOpen(true);
+              trackStoreEvent('open_ai_bot');
+            }}
             className="group relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-b from-emerald-600 via-teal-700 to-emerald-900 text-white rounded-2xl shadow-[0_10px_25px_rgba(5,150,105,0.45),0_4px_10px_rgba(0,0,0,0.3)] hover:shadow-[0_15px_35px_rgba(5,150,105,0.65)] border-2 border-emerald-300/70 hover:border-amber-400 transform hover:-translate-y-1 hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer p-0"
             aria-label="استشارة فورية مع خبير سنام بيو"
           >

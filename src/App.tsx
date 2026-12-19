@@ -16,6 +16,7 @@ import { StickyMobileBar } from './components/StickyMobileBar';
 import { FloatingEmojisBackground } from './components/FloatingEmojisBackground';
 import { SEOHead } from './components/SEOHead';
 import { syncPixelScripts, trackPageViewEvent, trackViewContentEvent } from './lib/pixelEvents';
+import { attachWhatsAppClickTracker, trackStoreEvent } from './lib/analytics';
 
 const AiDoctorChatBot = lazy(() =>
   import('./components/AiDoctorChatBot').then((m) => ({ default: m.AiDoctorChatBot }))
@@ -47,7 +48,16 @@ const MainAppContent: React.FC = () => {
   const handleOpenTracking = (orderQuery?: string) => {
     setTrackingInitialQuery(orderQuery || '');
     setIsTrackingModalOpen(true);
+    trackStoreEvent('open_tracking');
   };
+
+  // Track real anonymous storefront visit and delegated WhatsApp clicks (never blocks rendering)
+  useEffect(() => {
+    if (viewMode === 'admin' && isAuthenticatedAdmin) return;
+    trackStoreEvent('page_view');
+    const detachWa = attachWhatsAppClickTracker();
+    return () => detachWa();
+  }, [viewMode, isAuthenticatedAdmin]);
 
   // Gate #admin URL hash cleanly behind AdminLoginModal when not authenticated
   useEffect(() => {

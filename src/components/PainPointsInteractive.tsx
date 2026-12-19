@@ -4,6 +4,7 @@ import { Activity, ShieldAlert, Zap, HeartPulse, Sparkles, CheckCircle2, Clock, 
 import { PainPoint } from '../types/store';
 import { useStore } from '../context/StoreContext';
 import { getCachedImageUrl } from '../lib/videoUtils';
+import { trackStoreEvent } from '../lib/analytics';
 
 const PAIN_AREA_DEFAULT_IMAGES: Record<string, { image: string; title: string }> = {
   knee: {
@@ -81,6 +82,7 @@ export const PainPointsInteractive: React.FC = () => {
                 onClick={() => {
                   setSelectedAreaId(area.id);
                   setImageLoaded(false);
+                  trackStoreEvent('select_pain_area', area.id);
                 }}
                 className={`flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl font-bold text-xs sm:text-sm text-center transition-all duration-200 active:scale-95 cursor-pointer shadow-xs ${
                   isLastOddOnMobile ? 'col-span-2 sm:col-auto' : ''

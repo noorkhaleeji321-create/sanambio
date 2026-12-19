@@ -2,12 +2,14 @@ import React from 'react';
 import { Check, Flame, Gift, Sparkles, ShieldCheck, Truck, ArrowDown } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { trackAddToCartEvent, trackInitiateCheckoutEvent } from '../lib/pixelEvents';
+import { trackStoreEvent } from '../lib/analytics';
 
 export const OffersSection: React.FC = () => {
   const { offers, selectedOfferId, setSelectedOfferId, settings } = useStore();
 
   const handleSelectOffer = (offerId: string) => {
     setSelectedOfferId(offerId);
+    trackStoreEvent('select_offer', offerId);
     
     // Dispatch Pixel Events (AddToCart + InitiateCheckout)
     const chosenOffer = offers.find(o => o.id === offerId);

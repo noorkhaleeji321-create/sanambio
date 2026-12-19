@@ -376,6 +376,211 @@ const invalidatePublicCache = () => {
   publicStoreCache = null;
   sitemapCache = null;
 };
+const ANALYTICS_ROW_ID = "analytics_daily";
+const ANALYTICS_MAX_DAYS = 90;
+const ANALYTICS_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ANALYTICS_META_RE = /^[a-zA-Z0-9_-]{1,32}$/;
+const ANALYTICS_ALLOWED_EVENTS = /* @__PURE__ */ new Set([
+  "page_view",
+  "select_offer",
+  "select_pain_area",
+  "start_checkout",
+  "whatsapp_click",
+  "open_ai_bot",
+  "open_tracking",
+  "apply_coupon",
+  "submit_order",
+  "submit_review"
+]);
+const ANALYTICS_IMMEDIATE_EVENTS = /* @__PURE__ */ new Set(["submit_order", "submit_review", "whatsapp_click", "open_ai_bot"]);
+const makeEmptyBucket = () => ({
+  uv: 0,
+  pv: 0,
+  mob: 0,
+  desk: 0,
+  ev: {},
+  offers: {},
+  pains: {}
+});
+const analyticsRateLimit = /* @__PURE__ */ new Map();
+const dailyVisitorHashes = /* @__PURE__ */ new Map();
+let analyticsBuffer = {};
+let analyticsPendingEvents = 0;
+let lastAnalyticsFlushAt = 0;
+let analyticsFlushPromise = null;
+const getUtcDayKey = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+const mergeBuckets = (target, delta) => {
+  target.uv += Number(delta.uv || 0);
+  target.pv += Number(delta.pv || 0);
+  target.mob += Number(delta.mob || 0);
+  target.desk += Number(delta.desk || 0);
+  for (const [k, v] of Object.entries(delta.ev || {})) {
+    if (ANALYTICS_ALLOWED_EVENTS.has(k) && Number(v) > 0) {
+      target.ev[k] = (target.ev[k] || 0) + Number(v);
+    }
+  }
+  for (const [k, v] of Object.entries(delta.offers || {})) {
+    if (ANALYTICS_META_RE.test(k) && Number(v) > 0) {
+      target.offers[k] = (target.offers[k] || 0) + Number(v);
+    }
+  }
+  for (const [k, v] of Object.entries(delta.pains || {})) {
+    if (ANALYTICS_META_RE.test(k) && Number(v) > 0) {
+      target.pains[k] = (target.pains[k] || 0) + Number(v);
+    }
+  }
+};
+const pruneDaysMap = (days) => {
+  const keys = Object.keys(days).filter((k) => ANALYTICS_DAY_RE.test(k)).sort().slice(-ANALYTICS_MAX_DAYS);
+  const out = {};
+  for (const k of keys) out[k] = days[k];
+  return out;
+};
+const parseAnalyticsStoreJson = (raw) => {
+  if (typeof raw !== "string" || !raw.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && parsed.days && typeof parsed.days === "object") {
+      return pruneDaysMap(parsed.days);
+    }
+  } catch {
+  }
+  return {};
+};
+const bufferAnalyticsDelta = (dayKey, events, opts) => {
+  const safeDay = ANALYTICS_DAY_RE.test(dayKey) ? dayKey : getUtcDayKey();
+  if (!analyticsBuffer[safeDay]) analyticsBuffer[safeDay] = makeEmptyBucket();
+  const bucket = analyticsBuffer[safeDay];
+  let shouldFlushNow = false;
+  let countedPageView = false;
+  for (const ev of events) {
+    if (!ev || typeof ev.type !== "string" || !ANALYTICS_ALLOWED_EVENTS.has(ev.type)) continue;
+    bucket.ev[ev.type] = (bucket.ev[ev.type] || 0) + 1;
+    analyticsPendingEvents += 1;
+    if (ev.type === "page_view" && !countedPageView) {
+      countedPageView = true;
+      bucket.pv += 1;
+      if (opts?.device === "mobile") bucket.mob += 1;
+      else if (opts?.device === "desktop") bucket.desk += 1;
+      if (opts?.isUnique) {
+        let seen = dailyVisitorHashes.get(safeDay);
+        if (!seen) {
+          if (dailyVisitorHashes.size > 3) dailyVisitorHashes.clear();
+          seen = /* @__PURE__ */ new Set();
+          dailyVisitorHashes.set(safeDay, seen);
+        }
+        const h = opts.visitorHash || "";
+        if (h && !seen.has(h) && seen.size < 5e3) {
+          seen.add(h);
+          bucket.uv += 1;
+        } else if (!h) {
+          bucket.uv += 1;
+        }
+      }
+    }
+    if (ev.type === "select_offer" && ev.meta && ANALYTICS_META_RE.test(ev.meta)) {
+      if (Object.keys(bucket.offers).length < 25 || bucket.offers[ev.meta]) {
+        bucket.offers[ev.meta] = (bucket.offers[ev.meta] || 0) + 1;
+      }
+    }
+    if (ev.type === "select_pain_area" && ev.meta && ANALYTICS_META_RE.test(ev.meta)) {
+      if (Object.keys(bucket.pains).length < 15 || bucket.pains[ev.meta]) {
+        bucket.pains[ev.meta] = (bucket.pains[ev.meta] || 0) + 1;
+      }
+    }
+    if (ANALYTICS_IMMEDIATE_EVENTS.has(ev.type)) shouldFlushNow = true;
+  }
+  if (analyticsPendingEvents >= 4 || Date.now() - lastAnalyticsFlushAt >= 15e3) shouldFlushNow = true;
+  return shouldFlushNow;
+};
+const flushAnalyticsBuffer = async () => {
+  if (analyticsPendingEvents === 0) return;
+  if (analyticsFlushPromise) {
+    await analyticsFlushPromise;
+    return;
+  }
+  const snapshot = analyticsBuffer;
+  const flushedCount = analyticsPendingEvents;
+  analyticsBuffer = {};
+  analyticsPendingEvents = 0;
+  analyticsFlushPromise = (async () => {
+    try {
+      runtimeQuotaStats.dbReads += 1;
+      const { data: existing } = await supabaseAdmin.from("store_settings").select("about_story_p1").eq("id", ANALYTICS_ROW_ID).maybeSingle();
+      const merged = parseAnalyticsStoreJson(existing?.about_story_p1);
+      for (const [dayKey, delta] of Object.entries(snapshot)) {
+        if (!merged[dayKey]) merged[dayKey] = makeEmptyBucket();
+        mergeBuckets(merged[dayKey], delta);
+      }
+      const pruned = pruneDaysMap(merged);
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const serialized = JSON.stringify({ v: 1, updatedAt: nowIso, days: pruned });
+      runtimeQuotaStats.dbWrites += 1;
+      const { error } = await supabaseAdmin.from("store_settings").upsert(
+        {
+          id: ANALYTICS_ROW_ID,
+          store_name: "Sanambio Analytics Daily",
+          about_story_p1: serialized,
+          updated_at: nowIso
+        },
+        { onConflict: "id" }
+      );
+      if (error) throw error;
+      lastAnalyticsFlushAt = Date.now();
+      quotaStatsCache = null;
+    } catch {
+      for (const [dayKey, delta] of Object.entries(snapshot)) {
+        if (!analyticsBuffer[dayKey]) analyticsBuffer[dayKey] = makeEmptyBucket();
+        mergeBuckets(analyticsBuffer[dayKey], delta);
+      }
+      analyticsPendingEvents += flushedCount;
+    } finally {
+      analyticsFlushPromise = null;
+    }
+  })();
+  await analyticsFlushPromise;
+};
+app.post("/api/analytics/track", async (req, res) => {
+  try {
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const rate = analyticsRateLimit.get(ip);
+    if (rate && now < rate.resetAt) {
+      if (rate.count >= 25) {
+        res.status(204).end();
+        return;
+      }
+      rate.count += 1;
+    } else {
+      if (analyticsRateLimit.size > 2e3) analyticsRateLimit.clear();
+      analyticsRateLimit.set(ip, { count: 1, resetAt: now + 6e4 });
+    }
+    const rawEvents = Array.isArray(req.body?.events) ? req.body.events.slice(0, 20) : [];
+    if (rawEvents.length === 0) {
+      res.status(204).end();
+      return;
+    }
+    const events = rawEvents.filter((e) => e && typeof e.type === "string" && ANALYTICS_ALLOWED_EVENTS.has(e.type)).filter((e) => e.type !== "submit_order" && e.type !== "submit_review").map((e) => ({
+      type: String(e.type),
+      meta: typeof e.meta === "string" && ANALYTICS_META_RE.test(e.meta) ? e.meta : void 0
+    }));
+    if (events.length === 0) {
+      res.status(204).end();
+      return;
+    }
+    const rawDay = String(req.body?.day || "");
+    const dayKey = ANALYTICS_DAY_RE.test(rawDay) ? rawDay : getUtcDayKey();
+    const device = req.body?.device === "mobile" ? "mobile" : req.body?.device === "desktop" ? "desktop" : void 0;
+    const isUnique = req.body?.isUniqueToday === true;
+    const rawVid = String(req.body?.visitorId || "").slice(0, 32);
+    const visitorHash = rawVid && rawVid !== "anon" ? crypto.createHash("sha256").update(`${dayKey}:${rawVid}`).digest("hex").slice(0, 10) : "";
+    const shouldFlush = bufferAnalyticsDelta(dayKey, events, { isUnique, device, visitorHash });
+    if (shouldFlush) await flushAnalyticsBuffer();
+    res.status(204).end();
+  } catch {
+    res.status(204).end();
+  }
+});
 const SUPA_STORAGE_PUBLIC_PREFIX = "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/";
 const SAFE_MEDIA_PATH_RE = /^(images|gallery|pain_areas|branding|media)\/[a-zA-Z0-9._-]+$/;
 app.get("/api/img", async (req, res) => {
@@ -624,6 +829,8 @@ app.post("/api/orders", async (req, res) => {
       } catch {
       }
     }
+    bufferAnalyticsDelta(getUtcDayKey(), [{ type: "submit_order", meta: ANALYTICS_META_RE.test(offerId) ? offerId : void 0 }]);
+    await flushAnalyticsBuffer();
     res.json({ order: mapSupabaseToOrder(rowToInsert) });
   } catch (err) {
     res.status(500).json({ error: err?.message || "\u0641\u0634\u0644 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0637\u0644\u0628" });
@@ -718,6 +925,8 @@ app.post("/api/reviews", async (req, res) => {
       res.status(500).json({ error: insertErr.message });
       return;
     }
+    bufferAnalyticsDelta(getUtcDayKey(), [{ type: "submit_review" }]);
+    await flushAnalyticsBuffer();
     res.json({
       review: {
         id: String(inserted?.id || `rev-${Date.now()}`),
@@ -1495,6 +1704,7 @@ app.get("/api/admin/quota-stats", requireAdmin, async (req, res) => {
     const forceRefresh = String(req.query?.refresh || "") === "1";
     const now = Date.now();
     const cooldownOk = !quotaStatsCache || now - quotaStatsCache.fetchedAt >= 3e4;
+    await flushAnalyticsBuffer();
     if (quotaStatsCache && (!forceRefresh || !cooldownOk) && now < quotaStatsCache.expiresAt) {
       res.json({
         ...quotaStatsCache.payload,
@@ -1520,6 +1730,18 @@ app.get("/api/admin/quota-stats", requireAdmin, async (req, res) => {
       supabaseAdmin.from("customers").select("*"),
       supabaseAdmin.from("coupons").select("*")
     ]);
+    const allSettingsRows = Array.isArray(settingsRows) ? settingsRows : [];
+    const mainSettingsRows = allSettingsRows.filter((r) => r?.id !== ANALYTICS_ROW_ID);
+    const analyticsRow = allSettingsRows.find((r) => r?.id === ANALYTICS_ROW_ID) || null;
+    const analyticsDaysMap = parseAnalyticsStoreJson(analyticsRow?.about_story_p1);
+    const analyticsStorageBytes = analyticsRow ? (() => {
+      try {
+        return Buffer.byteLength(JSON.stringify(analyticsRow), "utf8");
+      } catch {
+        return 0;
+      }
+    })() : 0;
+    const analyticsDays = Object.entries(analyticsDaysMap).sort(([a], [b]) => a.localeCompare(b)).map(([day, data]) => ({ day, ...data }));
     const measureTable = (table, label, rows) => {
       const list = Array.isArray(rows) ? rows : [];
       let bytes = 0;
@@ -1531,7 +1753,8 @@ app.get("/api/admin/quota-stats", requireAdmin, async (req, res) => {
       return { table, label, rows: list.length, bytes };
     };
     const tables = [
-      measureTable("store_settings", "إعدادات المتجر والميديا", settingsRows),
+      measureTable("store_settings", "إعدادات المتجر والميديا", mainSettingsRows),
+      { table: "store_analytics_daily", label: "إحصائيات الزيارات اليومية (حقيقي)", rows: analyticsDays.length, bytes: analyticsStorageBytes },
       measureTable("offers", "الباقات والعروض", offersRows),
       measureTable("reviews", "التقييمات", reviewsRows),
       measureTable("orders", "الطلبيات", ordersRows),
@@ -1588,6 +1811,13 @@ app.get("/api/admin/quota-stats", requireAdmin, async (req, res) => {
       tables,
       totalPayloadBytes,
       publicStoreBytes: Math.max(publicStoreBytes, 1024),
+      analytics: {
+        days: analyticsDays,
+        storageBytes: analyticsStorageBytes,
+        realOrdersTotal: Array.isArray(ordersRows) ? ordersRows.length : 0,
+        realReviewsTotal: Array.isArray(reviewsRows) ? reviewsRows.length : 0,
+        pendingBuffered: analyticsPendingEvents
+      },
       storage: {
         bucket: "store_media",
         totalBytes: totalStorageBytes,

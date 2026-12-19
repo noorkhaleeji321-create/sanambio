@@ -636,6 +636,17 @@ export interface QuotaLargeFile {
   createdAt?: string;
 }
 
+export interface QuotaAnalyticsDay {
+  day: string;
+  uv: number;
+  pv: number;
+  mob: number;
+  desk: number;
+  ev: Record<string, number>;
+  offers: Record<string, number>;
+  pains: Record<string, number>;
+}
+
 export interface QuotaStatsResponse {
   source: 'measured' | 'estimated';
   measuredAt: string;
@@ -644,6 +655,13 @@ export interface QuotaStatsResponse {
   tables: QuotaTableStat[];
   totalPayloadBytes: number;
   publicStoreBytes: number;
+  analytics?: {
+    days: QuotaAnalyticsDay[];
+    storageBytes: number;
+    realOrdersTotal: number;
+    realReviewsTotal: number;
+    pendingBuffered: number;
+  };
   storage: {
     bucket: string;
     totalBytes: number;
