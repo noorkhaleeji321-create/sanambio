@@ -18,14 +18,13 @@ import { SEOHead } from './components/SEOHead';
 import { syncPixelScripts, trackPageViewEvent, trackViewContentEvent } from './lib/pixelEvents';
 import { attachWhatsAppClickTracker, trackStoreEvent } from './lib/analytics';
 
+import { AdminLoginModal } from './components/Admin/AdminLoginModal';
+
 const AiDoctorChatBot = lazy(() =>
   import('./components/AiDoctorChatBot').then((m) => ({ default: m.AiDoctorChatBot }))
 );
 const AdminDashboard = lazy(() =>
   import('./components/Admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
-);
-const AdminLoginModal = lazy(() =>
-  import('./components/Admin/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
 );
 const OrderTrackingModal = lazy(() =>
   import('./components/OrderTrackingModal').then((m) => ({ default: m.OrderTrackingModal }))
@@ -152,12 +151,10 @@ const MainAppContent: React.FC = () => {
       )}
 
       {isAdminLoginOpen && (
-        <Suspense fallback={null}>
-          <AdminLoginModal
-            isOpen={isAdminLoginOpen}
-            onClose={() => setIsAdminLoginOpen(false)}
-          />
-        </Suspense>
+        <AdminLoginModal
+          isOpen={isAdminLoginOpen}
+          onClose={() => setIsAdminLoginOpen(false)}
+        />
       )}
 
       {policyTab && (
