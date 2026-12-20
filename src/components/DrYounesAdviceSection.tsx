@@ -46,7 +46,7 @@ export const DrYounesAdviceSection: React.FC = () => {
       <div className="max-w-6xl mx-auto w-full">
         
         {/* Section Title */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-8 -mt-[51px]">
           <div className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full text-xs font-bold mb-2 border border-emerald-200">
             <Stethoscope className="w-4 h-4 text-emerald-700" />
             <span>نصائح طبية موثوقة</span>

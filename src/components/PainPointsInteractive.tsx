@@ -59,7 +59,7 @@ export const PainPointsInteractive: React.FC = () => {
       <div className="max-w-4xl mx-auto">
         
         {/* Section Heading */}
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 pr-0 pl-0 pt-0 -mt-[50px]">
           <span className="text-[10px] sm:text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full uppercase">
             استهدف مصدر الألم
           </span>

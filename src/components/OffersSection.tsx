@@ -35,11 +35,11 @@ export const OffersSection: React.FC = () => {
   };
 
   return (
-    <section id="offers" className="py-12 px-3.5 sm:px-6 lg:px-8 bg-white">
+    <section id="offers" className="py-12 px-3.5 sm:px-6 lg:px-8 bg-white ml-0 -mt-[31px]">
       <div className="max-w-6xl mx-auto w-full">
         
         {/* Section Header */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-8 -mt-[42px]">
           <span className="text-[10px] sm:text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full uppercase">
             عروض وتخفيضات اليوم
           </span>

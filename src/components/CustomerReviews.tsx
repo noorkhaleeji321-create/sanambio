@@ -80,10 +80,10 @@ export const CustomerReviews: React.FC = () => {
   };
 
   return (
-    <section id="reviews" className="py-16 bg-white border-t border-slate-100 relative">
+    <section id="reviews" className="py-16 bg-white border-t border-slate-100 relative -mt-[12px]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-12 -mt-[60px]">
           <span className="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full uppercase tracking-wider">
             شهادات وتجارب حقيقية
           </span>

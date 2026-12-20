@@ -15,7 +15,7 @@ export const FAQSection: React.FC = () => {
   };
 
   return (
-    <section id="faq" className="py-16 bg-[#FBF9F5]">
+    <section id="faq" className="py-16 bg-[#FBF9F5] -mt-[58px]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
