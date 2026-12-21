@@ -72,8 +72,44 @@
     <meta name="twitter:image" content="https://www.sanambio.online/assets/aistudio/product-0093_694e2984.webp" />
     <meta name="twitter:image:alt" content="كريم المعجزة Rheumatoid Arthritis Miracle Cream" />
 
-    <!-- HERO LCP PRELOAD -->
-    <link rel="preload" as="image" href="/assets/aistudio/product-0093_694e2984.webp" fetchpriority="high" />
+    <!-- PRECONNECT & EARLY LIVE STORE FETCH (NO CACHE, NO WRONG DEFAULT FLASH) -->
+    <link rel="preconnect" href="https://ecowrkizfpmcpsyzvvze.supabase.co" crossorigin />
+    <link rel="dns-prefetch" href="https://ecowrkizfpmcpsyzvvze.supabase.co" />
+    <script>
+      (function () {
+        try {
+          window.__PUBLIC_STORE_PROMISE__ = fetch('/api/store/public?_=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r && r.ok ? r.json() : null; })
+            .then(function (d) {
+              try {
+                var s = d && d.settings;
+                var m = (s && ((s.extraSettings && s.extraSettings.media) || s.media)) || null;
+                if (m) {
+                  var seen = {};
+                  var urls = [];
+                  if (m.heroProductImage) urls.push(m.heroProductImage);
+                  if (Array.isArray(m.productGallery)) urls = urls.concat(m.productGallery);
+                  if (m.lifestyleImage) urls.push(m.lifestyleImage);
+                  if (m.doctorVideoPoster) urls.push(m.doctorVideoPoster);
+                  if (m.logoUrl) urls.push(m.logoUrl);
+                  urls.forEach(function (u) {
+                    if (typeof u === 'string') {
+                      var clean = u.trim();
+                      if (clean && !seen[clean]) {
+                        seen[clean] = true;
+                        var img = new Image();
+                        img.src = clean;
+                      }
+                    }
+                  });
+                }
+              } catch (e) {}
+              return d;
+            })
+            .catch(function () { return null; });
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- FONTS PRECONNECT & NON-BLOCKING OPTIMIZATION -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

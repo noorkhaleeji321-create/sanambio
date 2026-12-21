@@ -664,13 +664,9 @@ app.get("/api/img", async (req, res) => {
 });
 app.get("/api/store/public", async (_req, res) => {
   try {
-    res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=3600");
-    res.setHeader("CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
-    if (publicStoreCache && Date.now() < publicStoreCache.expiresAt) {
-      runtimeQuotaStats.publicStoreHits += 1;
-      res.json(publicStoreCache.payload);
-      return;
-    }
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("CDN-Cache-Control", "no-store");
+    res.setHeader("Vercel-CDN-Cache-Control", "no-store");
     runtimeQuotaStats.publicStoreMisses += 1;
     runtimeQuotaStats.dbReads += 3;
     const [{ data: settingsRow }, { data: offersRows }, { data: reviewsRows }] = await Promise.all([
@@ -717,7 +713,7 @@ app.get("/api/store/public", async (_req, res) => {
       reviews,
       hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
     };
-    publicStoreCache = { payload, expiresAt: Date.now() + 6e4 };
+    publicStoreCache = null;
     res.json(payload);
   } catch (err) {
     res.status(500).json({ error: err?.message || "Failed to load public store data" });

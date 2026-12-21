@@ -15,7 +15,7 @@ import { useStore } from '../context/StoreContext';
 import { getCachedImageUrl } from '../lib/videoUtils';
 
 export const HeroSection: React.FC = () => {
-  const { settings, offers, setSelectedOfferId } = useStore();
+  const { settings, offers, setSelectedOfferId, isMediaHydrated } = useStore();
 
   const countdownHours = Math.max(1, settings.heroCountdownHours || 4);
   const [timeLeft, setTimeLeft] = useState({ hours: countdownHours, minutes: 28, seconds: 12 });
@@ -52,9 +52,11 @@ export const HeroSection: React.FC = () => {
     )
   );
 
-  // Exclude only URLs that actually failed to load; keep original list if all fail
+  // Exclude only URLs that actually failed to load; keep original list if all fail.
+  // Gate until isMediaHydrated so default placeholder never flashes then disappears.
   const filtered = allUrls.filter((u) => !failedUrls.includes(u));
-  const activeGallery = filtered.length > 0 ? filtered : allUrls;
+  const resolvedGallery = filtered.length > 0 ? filtered : allUrls;
+  const activeGallery = isMediaHydrated ? resolvedGallery : [];
   const galleryCacheKey = activeGallery.join('|');
 
   // Warm browser cache for all gallery slides so switching slides is instantaneous

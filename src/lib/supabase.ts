@@ -563,7 +563,7 @@ export async function uploadFileToSupabaseStorage(
     const { error: uploadError } = await supabase.storage
       .from(STORE_MEDIA_BUCKET)
       .upload(finalPath, fileOrBlob, {
-        cacheControl: '31536000',
+        cacheControl: '60',
         upsert: true,
         contentType: fileOrBlob.type || undefined
       });

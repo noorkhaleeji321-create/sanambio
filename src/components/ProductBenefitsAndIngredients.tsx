@@ -4,8 +4,8 @@ import { useStore } from '../context/StoreContext';
 import { getCachedImageUrl } from '../lib/videoUtils';
 
 export const ProductBenefitsAndIngredients: React.FC = () => {
-  const { settings } = useStore();
-  const lifestyleImg = getCachedImageUrl(settings.media?.lifestyleImage, '');
+  const { settings, isMediaHydrated } = useStore();
+  const lifestyleImg = isMediaHydrated ? getCachedImageUrl(settings.media?.lifestyleImage, '') : '';
 
   return (
     <section id="benefits" className="py-12 px-3.5 sm:px-6 lg:px-8 bg-white relative">

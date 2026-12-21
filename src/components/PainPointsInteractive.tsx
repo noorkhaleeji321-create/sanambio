@@ -32,7 +32,7 @@ const PAIN_AREA_DEFAULT_IMAGES: Record<string, { image: string; title: string }>
 export const PainPointsInteractive: React.FC = () => {
   const [selectedAreaId, setSelectedAreaId] = useState<string>('knee');
   const [imageLoaded, setImageLoaded] = useState<boolean>(true);
-  const { settings } = useStore();
+  const { settings, isMediaHydrated } = useStore();
 
   const selectedArea: PainPoint = PAIN_AREAS.find(a => a.id === selectedAreaId) || PAIN_AREAS[0];
   const defaultInfo = PAIN_AREA_DEFAULT_IMAGES[selectedArea.id] || PAIN_AREA_DEFAULT_IMAGES.knee;
@@ -41,11 +41,11 @@ export const PainPointsInteractive: React.FC = () => {
   const customOverride = settings.media?.painAreaImages?.[selectedArea.id] ||
     (selectedArea.id === 'knee' ? settings.media?.anatomicalImage : undefined);
 
-  const activeImage = getCachedImageUrl(customOverride || selectedArea.imageUrl, defaultInfo.image);
+  const activeImage = isMediaHydrated ? getCachedImageUrl(customOverride || selectedArea.imageUrl, defaultInfo.image) : '';
   const activeDiagramTitle = selectedArea.diagramTitle || defaultInfo.title;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !isMediaHydrated) return;
     PAIN_AREAS.forEach((area) => {
       const def = PAIN_AREA_DEFAULT_IMAGES[area.id] || PAIN_AREA_DEFAULT_IMAGES.knee;
       const override = settings.media?.painAreaImages?.[area.id] || (area.id === 'knee' ? settings.media?.anatomicalImage : undefined);
@@ -56,7 +56,7 @@ export const PainPointsInteractive: React.FC = () => {
         img.src = url;
       }
     });
-  }, [settings.media?.painAreaImages, settings.media?.anatomicalImage]);
+  }, [isMediaHydrated, settings.media?.painAreaImages, settings.media?.anatomicalImage]);
 
   const getIcon = (name: string) => {
     switch (name) {
@@ -143,26 +143,28 @@ export const PainPointsInteractive: React.FC = () => {
                 <span className="text-xs font-bold text-amber-200">جارٍ تحميل المخطط الطبي لـ {selectedArea.name}...</span>
               </div>
             )}
-            <img
-              key={selectedArea.id}
-              src={activeImage}
-              alt={activeDiagramTitle}
-              width={800}
-              height={320}
-              loading="eager"
-              decoding="sync"
-              onLoad={() => setImageLoaded(true)}
-              className={`w-full h-44 sm:h-56 md:h-64 object-cover opacity-95 group-hover:scale-105 transition-all duration-500 ${
-                imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-98'
-              }`}
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                if (target.src !== defaultInfo.image) {
-                  target.src = defaultInfo.image;
-                }
-                setImageLoaded(true);
-              }}
-            />
+            {activeImage && (
+              <img
+                key={selectedArea.id}
+                src={activeImage}
+                alt={activeDiagramTitle}
+                width={800}
+                height={320}
+                loading="eager"
+                decoding="sync"
+                onLoad={() => setImageLoaded(true)}
+                className={`w-full h-44 sm:h-56 md:h-64 object-cover opacity-95 group-hover:scale-105 transition-all duration-300 ${
+                  imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-98'
+                }`}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  if (target.src !== defaultInfo.image) {
+                    target.src = defaultInfo.image;
+                  }
+                  setImageLoaded(true);
+                }}
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex items-end p-3 sm:p-4 text-white pointer-events-none">
               <span className="text-[11px] sm:text-xs font-bold flex items-center gap-1.5 leading-snug">
                 <Stethoscope className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />

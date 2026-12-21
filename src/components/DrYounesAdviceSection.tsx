@@ -7,14 +7,14 @@ export const DrYounesAdviceSection: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { settings } = useStore();
+  const { settings, isMediaHydrated } = useStore();
 
   const rawVideoUrl = settings.media?.doctorVideoUrl || 'https://youtu.be/yPDfuwox5Oo';
   const parsed = parseVideoUrl(rawVideoUrl);
   
   // Use custom poster if provided, or auto YouTube thumbnail if available, or fallback image
   const rawPoster = settings.media?.doctorVideoPoster || parsed.thumbnailUrl || 'https://img.youtube.com/vi/yPDfuwox5Oo/maxresdefault.jpg';
-  const posterUrl = getCachedImageUrl(rawPoster);
+  const posterUrl = isMediaHydrated ? getCachedImageUrl(rawPoster) : '';
   const channelName = settings.media?.doctorChannelName || 'Dr. Younes Health';
   const subText = settings.media?.doctorSubText || 'الصحة مفهومة في 60 ثانية';
 
@@ -92,22 +92,24 @@ export const DrYounesAdviceSection: React.FC = () => {
                   />
                 ) : (
                   <div className="relative w-full h-full">
-                    <img
-                      src={posterUrl}
-                      alt="غلاف فيديو نصائح الدكتور حول كريم المعجزة للمفاصل والعضلات"
-                      width={640}
-                      height={360}
-                      loading="eager"
-                      decoding="sync"
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        const img = e.target as HTMLImageElement;
-                        if (!img.dataset.fallbackUsed) {
-                          img.dataset.fallbackUsed = '1';
-                          img.src = 'https://img.youtube.com/vi/yPDfuwox5Oo/hqdefault.jpg';
-                        }
-                      }}
-                    />
+                    {posterUrl && (
+                      <img
+                        src={posterUrl}
+                        alt="غلاف فيديو نصائح الدكتور حول كريم المعجزة للمفاصل والعضلات"
+                        width={640}
+                        height={360}
+                        loading="eager"
+                        decoding="sync"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          const img = e.target as HTMLImageElement;
+                          if (!img.dataset.fallbackUsed) {
+                            img.dataset.fallbackUsed = '1';
+                            img.src = 'https://img.youtube.com/vi/yPDfuwox5Oo/hqdefault.jpg';
+                          }
+                        }}
+                      />
+                    )}
                     <div className="absolute inset-0 bg-black/40 hover:bg-black/30 transition-colors flex flex-col items-center justify-center text-center p-4">
                       <button
                         type="button"
@@ -146,22 +148,24 @@ export const DrYounesAdviceSection: React.FC = () => {
                   {/* Guaranteed Visible Poster Image on Overlay before play */}
                   {!isPlaying && (
                     <div className="absolute inset-0 z-10">
-                      <img
-                        src={posterUrl}
-                        alt="غلاف فيديو الدكتور"
-                        width={640}
-                        height={360}
-                        loading="eager"
-                        decoding="sync"
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          const img = e.target as HTMLImageElement;
-                          if (!img.dataset.fallbackUsed) {
-                            img.dataset.fallbackUsed = '1';
-                            img.src = 'https://img.youtube.com/vi/yPDfuwox5Oo/hqdefault.jpg';
-                          }
-                        }}
-                      />
+                      {posterUrl && (
+                        <img
+                          src={posterUrl}
+                          alt="غلاف فيديو الدكتور"
+                          width={640}
+                          height={360}
+                          loading="eager"
+                          decoding="sync"
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            const img = e.target as HTMLImageElement;
+                            if (!img.dataset.fallbackUsed) {
+                              img.dataset.fallbackUsed = '1';
+                              img.src = 'https://img.youtube.com/vi/yPDfuwox5Oo/hqdefault.jpg';
+                            }
+                          }}
+                        />
+                      )}
                       <div className="absolute inset-0 bg-black/40 hover:bg-black/30 transition-colors flex flex-col items-center justify-center text-center p-4">
                         <button
                           type="button"

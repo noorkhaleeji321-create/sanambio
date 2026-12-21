@@ -131,7 +131,15 @@ export async function apiFetchPublicStore(): Promise<{
   hasGeminiKey: boolean;
 } | null> {
   try {
-    const res = await fetch('/api/store/public');
+    if (typeof window !== 'undefined' && (window as any).__PUBLIC_STORE_PROMISE__) {
+      const earlyPromise = (window as any).__PUBLIC_STORE_PROMISE__;
+      (window as any).__PUBLIC_STORE_PROMISE__ = null;
+      const earlyData = await earlyPromise;
+      if (earlyData && typeof earlyData === 'object') {
+        return earlyData;
+      }
+    }
+    const res = await fetch(`/api/store/public?_=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return null;
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) return null;

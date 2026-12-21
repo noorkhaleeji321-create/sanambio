@@ -102,6 +102,7 @@ interface StoreContextType {
   // Database Status
   isSupabaseConnected: boolean;
   isLoadingFromSupabase: boolean;
+  isMediaHydrated: boolean;
   syncWithSupabase: () => Promise<void>;
   saveAllSettingsToSupabase: (overrideSettings?: StoreSettings) => Promise<boolean>;
 }
@@ -278,6 +279,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(true);
   const [isLoadingFromSupabase, setIsLoadingFromSupabase] = useState<boolean>(true);
+  const [isMediaHydrated, setIsMediaHydrated] = useState<boolean>(false);
 
   const adminTokenRef = useRef<string | null>(adminToken);
   adminTokenRef.current = adminToken;
@@ -310,8 +312,8 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         ...(pubSettings.videoUrl ? { doctorVideoUrl: pubSettings.videoUrl } : {}),
         ...(pubSettings.anatomyImageUrl ? { anatomicalImage: pubSettings.anatomyImageUrl } : {}),
         ...(pubSettings.desertBgImageUrl ? { lifestyleImage: pubSettings.desertBgImageUrl } : {}),
-        ...(extraSettings.media?.heroProductImage
-          ? { heroProductImage: extraSettings.media.heroProductImage }
+        ...(extraSettings.media?.heroProductImage || pubSettings.media?.heroProductImage
+          ? { heroProductImage: extraSettings.media?.heroProductImage || pubSettings.media?.heroProductImage }
           : prev.media?.heroProductImage
             ? { heroProductImage: prev.media.heroProductImage }
             : {}),
@@ -435,6 +437,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     } catch (err) {
       console.warn('Sync warning:', err);
     } finally {
+      setIsMediaHydrated(true);
       setIsLoadingFromSupabase(false);
     }
   }, [mergePublicSettings]);
@@ -913,6 +916,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         dismissOrderAlert,
         isSupabaseConnected,
         isLoadingFromSupabase,
+        isMediaHydrated,
         syncWithSupabase,
         saveAllSettingsToSupabase
       }}

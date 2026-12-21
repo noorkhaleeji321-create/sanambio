@@ -14,11 +14,13 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onOpenPolicy }) => {
-  const { settings } = useStore();
-  const logoSrc = getCachedImageUrl(
-    settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage,
-    DEFAULT_LOGO
-  );
+  const { settings, isMediaHydrated } = useStore();
+  const logoSrc = isMediaHydrated
+    ? getCachedImageUrl(
+        settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage,
+        DEFAULT_LOGO
+      )
+    : '';
 
   return (
     <footer className="bg-slate-900 text-slate-300 text-xs py-12 border-t border-slate-800 pb-24 md:pb-12">
@@ -28,18 +30,20 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
           <div className="md:col-span-1">
             <div className="flex items-center gap-2.5 mb-3">
               <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-amber-400/40 shadow-xs bg-amber-50 shrink-0">
-                <img
-                  src={logoSrc}
-                  alt={settings.storeName || 'كريم المعجزة'}
-                  width={32}
-                  height={32}
-                  decoding="sync"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
-                  }}
-                  className="w-full h-full object-cover"
-                  loading="eager"
-                />
+                {logoSrc && (
+                  <img
+                    src={logoSrc}
+                    alt={settings.storeName || 'كريم المعجزة'}
+                    width={32}
+                    height={32}
+                    decoding="sync"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
+                    }}
+                    className="w-full h-full object-cover"
+                    loading="eager"
+                  />
+                )}
               </div>
               <span className="text-lg font-black text-white">
                 {settings.storeName || 'كريم المعجزة'}

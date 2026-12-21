@@ -13,7 +13,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) => {
-  const { settings } = useStore();
+  const { settings, isMediaHydrated } = useStore();
 
   const handleWhatsAppContact = () => {
     trackContactEvent('whatsapp', 'أيقونة الواتساب - رأس الصفحة', settings.pixel);
@@ -23,11 +23,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
     trackContactEvent('phone', 'أيقونة الاتصال - رأس الصفحة', settings.pixel);
   };
 
-  const logoSrc = getCachedImageUrl(
-    settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage,
-    DEFAULT_LOGO
-  );
-  const networkIconSrc = settings.media?.networkStatusIconUrl || settings.networkStatusIconUrl;
+  const logoSrc = isMediaHydrated
+    ? getCachedImageUrl(
+        settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage,
+        DEFAULT_LOGO
+      )
+    : '';
+  const networkIconSrc = isMediaHydrated ? (settings.media?.networkStatusIconUrl || settings.networkStatusIconUrl) : '';
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-amber-200/80 shadow-xs">
@@ -69,18 +71,20 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
         {/* Brand */}
         <a href="#" className="flex items-center gap-2.5 min-w-0">
           <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-amber-300/80 shadow-xs bg-amber-50 shrink-0 flex items-center justify-center p-0.5 group">
-            <img
-              src={logoSrc}
-              alt={settings.storeName || 'كريم المعجزة'}
-              width={40}
-              height={40}
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
-              }}
-              className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
-              loading="eager"
-              decoding="sync"
-            />
+            {logoSrc && (
+              <img
+                src={logoSrc}
+                alt={settings.storeName || 'كريم المعجزة'}
+                width={40}
+                height={40}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
+                }}
+                className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
+                loading="eager"
+                decoding="sync"
+              />
+            )}
             {networkIconSrc ? (
               <span
                 className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full overflow-hidden border border-white shadow-xs bg-white flex items-center justify-center"

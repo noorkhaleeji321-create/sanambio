@@ -28,24 +28,12 @@ export function formatImageUrl(url: string | undefined | null, fallback = ''): s
   return trimmed;
 }
 
-const SUPA_MEDIA_PREFIX = 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/';
-const SAFE_MEDIA_PATH_RE = /^(images|gallery|pain_areas|branding|media)\/[a-zA-Z0-9._-]+$/;
-
 /**
- * Returns an Edge-cached URL (/api/img?path=...) for public Supabase store_media images
- * so browsers and Vercel CDN cache them for 1 year instead of hitting uncached Supabase egress.
- * Keep using formatImageUrl() for SEO/OG/JSON-LD tags that require full https:// URLs.
+ * Normalizes any image URL for direct fast loading without proxy or stale cache overrides
+ * so the exact images configured in the store admin always display immediately.
  */
 export function getCachedImageUrl(url: string | undefined | null, fallback = ''): string {
-  const normalized = formatImageUrl(url, fallback);
-  if (!normalized) return '';
-  if (normalized.startsWith(SUPA_MEDIA_PREFIX)) {
-    const relPath = normalized.slice(SUPA_MEDIA_PREFIX.length).split('?')[0];
-    if (SAFE_MEDIA_PATH_RE.test(relPath)) {
-      return `/api/img?path=${encodeURIComponent(relPath)}`;
-    }
-  }
-  return normalized;
+  return formatImageUrl(url, fallback);
 }
 
 /**
