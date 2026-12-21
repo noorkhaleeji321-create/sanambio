@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PAIN_AREAS } from '../data/initialData';
 import { Activity, ShieldAlert, Zap, HeartPulse, Sparkles, CheckCircle2, Clock, ArrowLeft, Stethoscope } from 'lucide-react';
 import { PainPoint } from '../types/store';
@@ -43,6 +43,20 @@ export const PainPointsInteractive: React.FC = () => {
 
   const activeImage = getCachedImageUrl(customOverride || selectedArea.imageUrl, defaultInfo.image);
   const activeDiagramTitle = selectedArea.diagramTitle || defaultInfo.title;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    PAIN_AREAS.forEach((area) => {
+      const def = PAIN_AREA_DEFAULT_IMAGES[area.id] || PAIN_AREA_DEFAULT_IMAGES.knee;
+      const override = settings.media?.painAreaImages?.[area.id] || (area.id === 'knee' ? settings.media?.anatomicalImage : undefined);
+      const url = getCachedImageUrl(override || area.imageUrl, def.image);
+      if (url) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+      }
+    });
+  }, [settings.media?.painAreaImages, settings.media?.anatomicalImage]);
 
   const getIcon = (name: string) => {
     switch (name) {
@@ -135,8 +149,8 @@ export const PainPointsInteractive: React.FC = () => {
               alt={activeDiagramTitle}
               width={800}
               height={320}
-              loading="lazy"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
               onLoad={() => setImageLoaded(true)}
               className={`w-full h-44 sm:h-56 md:h-64 object-cover opacity-95 group-hover:scale-105 transition-all duration-500 ${
                 imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-98'

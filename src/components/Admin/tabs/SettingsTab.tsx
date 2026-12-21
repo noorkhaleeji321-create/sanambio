@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../../../context/StoreContext';
 import { testSupabaseConnection, uploadFileToSupabaseStorage } from '../../../lib/supabase';
+import { compressImageToBlob } from '../../../lib/videoUtils';
 import { SUPABASE_SQL_SCHEMA } from '../../../lib/supabaseSchemaCode';
 import { FAQS as DEFAULT_FAQS } from '../../../data/initialData';
 import { FAQItem } from '../../../types/store';
@@ -214,7 +215,8 @@ export const SettingsTab: React.FC = () => {
                       if (!file) return;
                       setUploadingLogo(true);
                       try {
-                        const url = await uploadFileToSupabaseStorage(file, file.name, 'branding');
+                        const { blob, fileName } = await compressImageToBlob(file, 512, 512, 0.85);
+                        const url = await uploadFileToSupabaseStorage(blob, fileName, 'branding');
                         if (url) {
                           const next = { ...settings, logoUrl: url, media: { ...settings.media, logoUrl: url } };
                           updateSettings(next);
@@ -294,7 +296,8 @@ export const SettingsTab: React.FC = () => {
                       if (!file) return;
                       setUploadingStatusIcon(true);
                       try {
-                        const url = await uploadFileToSupabaseStorage(file, file.name, 'branding');
+                        const { blob, fileName } = await compressImageToBlob(file, 512, 512, 0.85);
+                        const url = await uploadFileToSupabaseStorage(blob, fileName, 'branding');
                         if (url) {
                           const next = {
                             ...settings,

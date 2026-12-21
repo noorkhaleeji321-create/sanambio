@@ -97,8 +97,8 @@ export const DrYounesAdviceSection: React.FC = () => {
                       alt="غلاف فيديو نصائح الدكتور حول كريم المعجزة للمفاصل والعضلات"
                       width={640}
                       height={360}
-                      loading="lazy"
-                      decoding="async"
+                      loading="eager"
+                      decoding="sync"
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         const img = e.target as HTMLImageElement;
@@ -151,8 +151,8 @@ export const DrYounesAdviceSection: React.FC = () => {
                         alt="غلاف فيديو الدكتور"
                         width={640}
                         height={360}
-                        loading="lazy"
-                        decoding="async"
+                        loading="eager"
+                        decoding="sync"
                         className="w-full h-full object-cover"
                         onError={(e) => {
                           const img = e.target as HTMLImageElement;

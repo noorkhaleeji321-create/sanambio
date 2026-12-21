@@ -78,8 +78,8 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
               width={1200}
               height={300}
               referrerPolicy="no-referrer"
-              loading="lazy"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
               className="w-full h-56 sm:h-72 object-cover opacity-60"
             />
           )}

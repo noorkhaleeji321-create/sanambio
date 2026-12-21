@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../../../context/StoreContext';
 import { MediaSettings } from '../../../types/store';
-import { parseVideoUrl, formatImageUrl, compressImageFile } from '../../../lib/videoUtils';
+import { parseVideoUrl, formatImageUrl, compressImageFile, compressImageToBlob } from '../../../lib/videoUtils';
 import { uploadFileToSupabaseStorage, STORE_MEDIA_BUCKET } from '../../../lib/supabase';
 import { DeleteConfirmState } from '../modals/DeleteConfirmModal';
 import {
@@ -55,10 +55,12 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
     if (!file) return;
 
     setUploadingKey(String(key));
-    setUploadProgressMsg('جارٍ الرفع مباشرة إلى Supabase Storage... ☁️');
+    setUploadProgressMsg('جارٍ ضغط الصورة إلى WebP ورفعها إلى Supabase Storage... ☁️');
 
     try {
-      const publicUrl = await uploadFileToSupabaseStorage(file, file.name, folder);
+      const isIcon = key === 'logoUrl' || key === 'networkStatusIconUrl';
+      const { blob, fileName } = await compressImageToBlob(file, isIcon ? 512 : 1000, isIcon ? 512 : 1000, isIcon ? 0.85 : 0.8);
+      const publicUrl = await uploadFileToSupabaseStorage(blob, fileName, folder);
       let targetUrl = publicUrl;
       if (!targetUrl) {
         targetUrl = await compressImageFile(file);
@@ -149,10 +151,11 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
     if (!file) return;
 
     setUploadingKey('gallery');
-    setUploadProgressMsg('جارٍ رفع الصورة إلى معرض منتجاتك في Supabase Storage... ☁️');
+    setUploadProgressMsg('جارٍ ضغط الصورة إلى WebP ورفعها لمعرض المنتج... ☁️');
 
     try {
-      const publicUrl = await uploadFileToSupabaseStorage(file, file.name, 'gallery');
+      const { blob, fileName } = await compressImageToBlob(file, 1000, 1000, 0.8);
+      const publicUrl = await uploadFileToSupabaseStorage(blob, fileName, 'gallery');
       const currentGallery = settings.media?.productGallery || [];
       let updatedGallery = currentGallery;
       if (publicUrl) {
@@ -215,10 +218,11 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
     if (!file) return;
 
     setUploadingKey(`painArea_${areaKey}`);
-    setUploadProgressMsg(`جارٍ رفع صورة (${areaKey}) إلى Supabase Storage... ☁️`);
+    setUploadProgressMsg(`جارٍ ضغط صورة (${areaKey}) إلى WebP ورفعها إلى Supabase... ☁️`);
 
     try {
-      let targetUrl = await uploadFileToSupabaseStorage(file, `pain_${areaKey}_${Date.now()}_${file.name}`, 'pain_areas');
+      const { blob, fileName } = await compressImageToBlob(file, 1000, 1000, 0.8);
+      let targetUrl = await uploadFileToSupabaseStorage(blob, `pain_${areaKey}_${Date.now()}_${fileName}`, 'pain_areas');
       if (!targetUrl) {
         targetUrl = await compressImageFile(file);
       }

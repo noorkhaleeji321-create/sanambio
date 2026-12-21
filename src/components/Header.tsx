@@ -78,7 +78,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
                 (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
               }}
               className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-300"
-              decoding="async"
+              loading="eager"
+              decoding="sync"
             />
             {networkIconSrc ? (
               <span
@@ -90,7 +91,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
                   alt="متصل الآن"
                   width={14}
                   height={14}
-                  decoding="async"
+                  loading="eager"
+                  decoding="sync"
                   className="w-full h-full object-cover"
                 />
               </span>

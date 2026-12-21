@@ -181,3 +181,86 @@ export function compressImageFile(file: File, maxWidth = 1000, maxHeight = 1000,
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Compresses an uploaded image File directly into a compact WebP Blob (or JPEG fallback)
+ * before uploading to Supabase Storage so storefront images load dramatically faster.
+ */
+export function compressImageToBlob(
+  file: File,
+  maxWidth = 1000,
+  maxHeight = 1000,
+  quality = 0.8
+): Promise<{ blob: Blob; fileName: string }> {
+  const baseName = (file.name || 'image').replace(/\.[^.]+$/, '');
+  const type = (file.type || '').toLowerCase();
+
+  // Keep vector SVGs, animated GIFs, and non-image files untouched
+  if (!type.startsWith('image/') || type.includes('svg') || type.includes('gif')) {
+    return Promise.resolve({ blob: file, fileName: file.name || 'file' });
+  }
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      try {
+        let width = img.naturalWidth || img.width;
+        let height = img.naturalHeight || img.height;
+
+        if (width > maxWidth || height > maxHeight) {
+          if (width >= height) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          } else {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+        const ctx = canvas.getContext('2d');
+
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve({ blob: file, fileName: file.name || `${baseName}.jpg` });
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob(
+          (webpBlob) => {
+            URL.revokeObjectURL(objectUrl);
+            if (webpBlob && webpBlob.size > 0) {
+              // If the original file is already a smaller WebP, keep the smaller one
+              if (type.includes('webp') && file.size <= webpBlob.size) {
+                resolve({ blob: file, fileName: `${baseName}.webp` });
+                return;
+              }
+              const ext = webpBlob.type.includes('webp') ? 'webp' : 'jpg';
+              resolve({ blob: webpBlob, fileName: `${baseName}.${ext}` });
+              return;
+            }
+            resolve({ blob: file, fileName: file.name || `${baseName}.jpg` });
+          },
+          'image/webp',
+          quality
+        );
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve({ blob: file, fileName: file.name || `${baseName}.jpg` });
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve({ blob: file, fileName: file.name || `${baseName}.jpg` });
+    };
+
+    img.src = objectUrl;
+  });
+}

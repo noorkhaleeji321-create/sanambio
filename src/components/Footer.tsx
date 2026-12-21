@@ -33,12 +33,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
                   alt={settings.storeName || 'كريم المعجزة'}
                   width={32}
                   height={32}
-                  decoding="async"
+                  decoding="sync"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = DEFAULT_LOGO;
                   }}
                   className="w-full h-full object-cover"
-                  loading="lazy"
+                  loading="eager"
                 />
               </div>
               <span className="text-lg font-black text-white">

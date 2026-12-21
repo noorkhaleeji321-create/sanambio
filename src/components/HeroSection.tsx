@@ -21,6 +21,18 @@ export const HeroSection: React.FC = () => {
   const [timeLeft, setTimeLeft] = useState({ hours: countdownHours, minutes: 28, seconds: 12 });
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     setTimeLeft((prev) => ({ ...prev, hours: countdownHours }));
@@ -43,6 +55,17 @@ export const HeroSection: React.FC = () => {
   // Exclude only URLs that actually failed to load; keep original list if all fail
   const filtered = allUrls.filter((u) => !failedUrls.includes(u));
   const activeGallery = filtered.length > 0 ? filtered : allUrls;
+  const galleryCacheKey = activeGallery.join('|');
+
+  // Warm browser cache for all gallery slides so switching slides is instantaneous
+  useEffect(() => {
+    if (typeof window === 'undefined' || activeGallery.length <= 1) return;
+    activeGallery.slice(1).forEach((url) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+    });
+  }, [galleryCacheKey]);
 
   // Keep slide index within bounds when live gallery updates
   useEffect(() => {
@@ -95,6 +118,159 @@ export const HeroSection: React.FC = () => {
   const guaranteeDays = settings.guaranteeDays || 30;
   const safeIndex = activeGallery.length > 0 ? currentImageIndex % activeGallery.length : 0;
 
+  const renderGalleryShowcase = (desktop: boolean) => (
+    <div className={desktop ? 'relative mx-auto max-w-md sticky top-24' : 'relative mb-5 mx-auto max-w-sm'}>
+      <div
+        className={
+          desktop
+            ? 'absolute -top-3 right-3 z-20 bg-amber-500 text-white font-black text-xs px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5'
+            : 'absolute top-2.5 right-2.5 z-20 bg-amber-500 text-white font-black text-[11px] px-2.5 py-1 rounded-xl shadow-md flex items-center gap-1'
+        }
+      >
+        <Sparkles className={desktop ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+        <span>{settings.storeName || 'كريم المعجزة'}® 100ML الأصلي</span>
+      </div>
+
+      <div
+        className={
+          desktop
+            ? 'absolute -bottom-3 left-3 z-20 bg-slate-900/95 text-white px-3 py-1.5 rounded-xl shadow-lg text-xs font-bold border border-white/20 flex items-center gap-2'
+            : 'absolute -bottom-2.5 left-2 z-20 bg-slate-900/95 text-white px-2.5 py-1 rounded-xl shadow-lg text-[10px] font-bold border border-white/20 flex items-center gap-1.5'
+        }
+      >
+        <div className={desktop ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'}></div>
+        <span>{socialProof}</span>
+      </div>
+
+      <div
+        className={
+          desktop
+            ? 'relative block w-full aspect-square rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 group'
+            : 'relative block w-full aspect-square rounded-3xl overflow-hidden shadow-xl border-[3px] border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 group'
+        }
+      >
+        <div className={desktop ? 'absolute inset-2 rounded-2xl overflow-hidden bg-amber-50' : 'absolute inset-1.5 rounded-2xl overflow-hidden bg-amber-50'}>
+          {activeGallery.length > 0 ? (
+            activeGallery.map((img, idx) => (
+              <img
+                key={img}
+                src={img}
+                alt={`صورة منتج ${settings.storeName || 'كريم المعجزة'} رقم ${idx + 1}`}
+                width={600}
+                height={600}
+                referrerPolicy="no-referrer"
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                loading="eager"
+                decoding={idx === 0 ? 'sync' : 'async'}
+                onError={() => handleImageError(img)}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                  idx === safeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                }`}
+              />
+            ))
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
+              <Sparkles className={desktop ? 'w-10 h-10 text-amber-500' : 'w-8 h-8 text-amber-500'} />
+            </div>
+          )}
+        </div>
+
+        {activeGallery.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prevImage}
+              aria-label="الصورة السابقة"
+              className={
+                desktop
+                  ? 'absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20'
+                  : 'absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20'
+              }
+            >
+              <ChevronRight className={desktop ? 'w-6 h-6' : 'w-5 h-5'} />
+            </button>
+
+            <button
+              type="button"
+              onClick={nextImage}
+              aria-label="الصورة التالية"
+              className={
+                desktop
+                  ? 'absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20'
+                  : 'absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20'
+              }
+            >
+              <ChevronLeft className={desktop ? 'w-6 h-6' : 'w-5 h-5'} />
+            </button>
+
+            <div
+              className={
+                desktop
+                  ? 'absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/55 px-3 py-1.5 rounded-full backdrop-blur-xs'
+                  : 'absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/55 px-2.5 py-1 rounded-full backdrop-blur-xs'
+              }
+            >
+              {activeGallery.map((_, idx) => (
+                <button
+                  type="button"
+                  key={idx}
+                  onClick={() => setCurrentImageIndex(idx)}
+                  aria-label={`عرض الصورة رقم ${idx + 1}`}
+                  className={`rounded-full transition-all cursor-pointer ${
+                    desktop
+                      ? idx === safeIndex ? 'h-2.5 w-6 bg-amber-400' : 'h-2.5 w-2.5 bg-white/75'
+                      : idx === safeIndex ? 'h-2 w-5 bg-amber-400' : 'h-2 w-2 bg-white/75'
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {activeGallery.length > 1 && (
+        <div
+          className={
+            desktop
+              ? 'flex justify-center gap-2.5 mt-4 overflow-x-auto pb-1 min-h-[72px]'
+              : 'flex justify-center gap-2 mt-3 overflow-x-auto pb-1 min-h-[56px]'
+          }
+        >
+          {activeGallery.map((img, idx) => (
+            <button
+              type="button"
+              key={img}
+              onClick={() => setCurrentImageIndex(idx)}
+              aria-label={`اختيار صورة المنتج رقم ${idx + 1}`}
+              className={
+                desktop
+                  ? `w-16 h-16 rounded-2xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
+                      idx === safeIndex
+                        ? 'border-amber-500 scale-105 shadow-md ring-2 ring-amber-400/40'
+                        : 'border-slate-200 opacity-70 hover:opacity-100'
+                    }`
+                  : `w-12 h-12 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
+                      idx === safeIndex ? 'border-amber-500 scale-105 shadow-md' : 'border-slate-200 opacity-70'
+                    }`
+              }
+            >
+              <img
+                src={img}
+                alt={`معاينة صورة المنتج رقم ${idx + 1}`}
+                width={desktop ? 64 : 48}
+                height={desktop ? 64 : 48}
+                loading="eager"
+                decoding="async"
+                onError={() => handleImageError(img)}
+                className="w-full h-full object-cover bg-amber-50"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <section className="relative px-3.5 sm:px-6 lg:px-8 pt-4 pb-10 bg-gradient-to-b from-[#FAF7F0] via-white to-[#FDFBF7]">
       <div className="max-w-7xl mx-auto w-full">
@@ -127,111 +303,8 @@ export const HeroSection: React.FC = () => {
               {settings.heroSubheadline}
             </p>
 
-            {/* Mobile-only image showcase */}
-            <div className="lg:hidden">
-              <div className="relative mb-5 mx-auto max-w-sm">
-                <div className="absolute top-2.5 right-2.5 z-20 bg-amber-500 text-white font-black text-[11px] px-2.5 py-1 rounded-xl shadow-md flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{settings.storeName || 'كريم المعجزة'}® 100ML الأصلي</span>
-                </div>
-
-                <div className="absolute -bottom-2.5 left-2 z-20 bg-slate-900/95 text-white px-2.5 py-1 rounded-xl shadow-lg text-[10px] font-bold border border-white/20 flex items-center gap-1.5">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
-                  <span>{socialProof}</span>
-                </div>
-
-                <div className="relative block w-full aspect-square rounded-3xl overflow-hidden shadow-xl border-[3px] border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 group">
-                  <div className="absolute inset-1.5 rounded-2xl overflow-hidden bg-amber-50">
-                    {activeGallery.length > 0 ? (
-                      activeGallery.map((img, idx) => (
-                        <img
-                          key={img}
-                          src={img}
-                          alt={`صورة منتج ${settings.storeName || 'كريم المعجزة'} رقم ${idx + 1}`}
-                          width={600}
-                          height={600}
-                          referrerPolicy="no-referrer"
-                          fetchPriority={idx === 0 ? 'high' : 'low'}
-                          loading={idx === 0 ? 'eager' : 'lazy'}
-                          decoding="async"
-                          onError={() => handleImageError(img)}
-                          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
-                            idx === safeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-                          }`}
-                        />
-                      ))
-                    ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
-                        <Sparkles className="w-8 h-8 text-amber-500" />
-                      </div>
-                    )}
-                  </div>
-
-                  {activeGallery.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={prevImage}
-                        aria-label="الصورة السابقة"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={nextImage}
-                        aria-label="الصورة التالية"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-
-                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/55 px-2.5 py-1 rounded-full backdrop-blur-xs">
-                        {activeGallery.map((_, idx) => (
-                          <button
-                            type="button"
-                            key={idx}
-                            onClick={() => setCurrentImageIndex(idx)}
-                            aria-label={`عرض الصورة رقم ${idx + 1}`}
-                            className={`h-2 rounded-full transition-all cursor-pointer ${
-                              idx === safeIndex ? 'w-5 bg-amber-400' : 'w-2 bg-white/75'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {activeGallery.length > 1 && (
-                  <div className="flex justify-center gap-2 mt-3 overflow-x-auto pb-1 min-h-[56px]">
-                    {activeGallery.map((img, idx) => (
-                      <button
-                        type="button"
-                        key={img}
-                        onClick={() => setCurrentImageIndex(idx)}
-                        aria-label={`اختيار صورة المنتج رقم ${idx + 1}`}
-                        className={`w-12 h-12 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                          idx === safeIndex ? 'border-amber-500 scale-105 shadow-md' : 'border-slate-200 opacity-70'
-                        }`}
-                      >
-                        <img
-                          src={img}
-                          alt={`معاينة صورة المنتج رقم ${idx + 1}`}
-                          width={48}
-                          height={48}
-                          loading="lazy"
-                          decoding="async"
-                          onError={() => handleImageError(img)}
-                          className="w-full h-full object-cover bg-amber-50"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            {/* Mobile-only single mounted image showcase */}
+            {!isDesktop && <div className="lg:hidden">{renderGalleryShowcase(false)}</div>}
 
             {/* 3 Key Ingredients */}
             <div className="grid grid-cols-3 gap-2 mb-4 text-center">
@@ -325,113 +398,8 @@ export const HeroSection: React.FC = () => {
             )}
           </div>
 
-          {/* Desktop Image Showcase */}
-          <div className="hidden lg:block lg:col-span-5">
-            <div className="relative mx-auto max-w-md sticky top-24">
-              <div className="absolute -top-3 right-3 z-20 bg-amber-500 text-white font-black text-xs px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4" />
-                <span>{settings.storeName || 'كريم المعجزة'}® 100ML الأصلي</span>
-              </div>
-
-              <div className="absolute -bottom-3 left-3 z-20 bg-slate-900/95 text-white px-3 py-1.5 rounded-xl shadow-lg text-xs font-bold border border-white/20 flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
-                <span>{socialProof}</span>
-              </div>
-
-              <div className="relative block w-full aspect-square rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-300 bg-gradient-to-b from-amber-50 to-amber-100 group">
-                <div className="absolute inset-2 rounded-2xl overflow-hidden bg-amber-50">
-                  {activeGallery.length > 0 ? (
-                    activeGallery.map((img, idx) => (
-                      <img
-                        key={img}
-                        src={img}
-                        alt={`صورة منتج ${settings.storeName || 'كريم المعجزة'} رقم ${idx + 1}`}
-                        width={600}
-                        height={600}
-                        referrerPolicy="no-referrer"
-                        fetchPriority={idx === 0 ? 'high' : 'low'}
-                        loading={idx === 0 ? 'eager' : 'lazy'}
-                        decoding="async"
-                        onError={() => handleImageError(img)}
-                        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
-                          idx === safeIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-                        }`}
-                      />
-                    ))
-                  ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-amber-100 via-amber-50 to-amber-200 animate-pulse flex items-center justify-center">
-                      <Sparkles className="w-10 h-10 text-amber-500" />
-                    </div>
-                  )}
-                </div>
-
-                {activeGallery.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={prevImage}
-                      aria-label="الصورة السابقة"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
-                    >
-                      <ChevronRight className="w-6 h-6" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={nextImage}
-                      aria-label="الصورة التالية"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/55 hover:bg-black/75 active:scale-90 text-white flex items-center justify-center transition-all cursor-pointer z-20"
-                    >
-                      <ChevronLeft className="w-6 h-6" />
-                    </button>
-
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/55 px-3 py-1.5 rounded-full backdrop-blur-xs">
-                      {activeGallery.map((_, idx) => (
-                        <button
-                          type="button"
-                          key={idx}
-                          onClick={() => setCurrentImageIndex(idx)}
-                          aria-label={`عرض الصورة رقم ${idx + 1}`}
-                          className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                            idx === safeIndex ? 'w-6 bg-amber-400' : 'w-2.5 bg-white/75'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {activeGallery.length > 1 && (
-                <div className="flex justify-center gap-2.5 mt-4 overflow-x-auto pb-1 min-h-[72px]">
-                  {activeGallery.map((img, idx) => (
-                    <button
-                      type="button"
-                      key={img}
-                      onClick={() => setCurrentImageIndex(idx)}
-                      aria-label={`اختيار صورة المنتج رقم ${idx + 1}`}
-                      className={`w-16 h-16 rounded-2xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                        idx === safeIndex
-                          ? 'border-amber-500 scale-105 shadow-md ring-2 ring-amber-400/40'
-                          : 'border-slate-200 opacity-70 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={img}
-                        alt={`معاينة صورة المنتج رقم ${idx + 1}`}
-                        width={64}
-                        height={64}
-                        loading="lazy"
-                        decoding="async"
-                        onError={() => handleImageError(img)}
-                        className="w-full h-full object-cover bg-amber-50"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          {/* Desktop-only single mounted image showcase */}
+          {isDesktop && <div className="hidden lg:block lg:col-span-5">{renderGalleryShowcase(true)}</div>}
         </div>
       </div>
     </section>
