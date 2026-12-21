@@ -269,11 +269,11 @@ export function dispatchPixelEvent(
           window.fbq('track', 'PageView');
         } else if (eventType === 'ViewContent') {
           window.fbq('track', 'ViewContent', {
-            content_name: payload.content_name || 'Sanambio Camel Cream',
+            content_name: payload.content_name || 'Rheumatoid Arthritis Miracle Cream',
             content_type: 'product',
             value: payload.value || 0,
             currency: currency,
-            content_ids: [payload.content_id || 'SNB-01']
+            content_ids: [payload.content_id || 'MRC-01']
           });
         } else if (eventType === 'AddToCart') {
           window.fbq('track', 'AddToCart', {
@@ -360,9 +360,9 @@ export function dispatchPixelEvent(
           window.ttq.track('ViewContent', {
             contents: [
               {
-                content_id: payload.content_id || 'SNB-01',
+                content_id: payload.content_id || 'MRC-01',
                 content_type: 'product',
-                content_name: payload.content_name || 'Sanambio Camel Cream'
+                content_name: payload.content_name || 'Rheumatoid Arthritis Miracle Cream'
               }
             ],
             value: payload.value || 0,
@@ -372,7 +372,7 @@ export function dispatchPixelEvent(
           window.ttq.track('AddToCart', {
             contents: [
               {
-                content_id: payload.content_id || 'SNB-01',
+                content_id: payload.content_id || 'MRC-01',
                 content_type: 'product',
                 content_name: payload.content_name,
                 quantity: payload.quantity || 1,
@@ -386,7 +386,7 @@ export function dispatchPixelEvent(
           window.ttq.track('InitiateCheckout', {
             contents: [
               {
-                content_id: payload.content_id || 'SNB-01',
+                content_id: payload.content_id || 'MRC-01',
                 content_type: 'product',
                 content_name: payload.content_name,
                 quantity: payload.quantity || 1,
@@ -401,7 +401,7 @@ export function dispatchPixelEvent(
           window.ttq.track('CompletePayment', {
             contents: [
               {
-                content_id: payload.order_id || 'SNB-ORDER',
+                content_id: payload.order_id || 'MRC-ORDER',
                 content_type: 'product',
                 content_name: payload.content_name,
                 quantity: payload.quantity || 1,
@@ -414,7 +414,7 @@ export function dispatchPixelEvent(
           window.ttq.track('PlaceAnOrder', {
             contents: [
               {
-                content_id: payload.order_id || 'SNB-ORDER',
+                content_id: payload.order_id || 'MRC-ORDER',
                 content_type: 'product',
                 content_name: payload.content_name,
                 quantity: payload.quantity || 1,
@@ -531,7 +531,7 @@ export function trackViewContentEvent(data: { name: string; price: number; curre
       content_name: data.name,
       value: data.price,
       currency: data.currency || 'MAD',
-      content_id: data.id || 'SNB-01'
+      content_id: data.id || 'MRC-01'
     }, settings);
   }
 }
@@ -543,7 +543,7 @@ export function trackAddToCartEvent(data: { name: string; price: number; quantit
       value: data.price,
       quantity: data.quantity || 1,
       currency: 'MAD',
-      content_id: data.id || 'SNB-01'
+      content_id: data.id || 'MRC-01'
     }, settings);
   }
 }
@@ -551,7 +551,7 @@ export function trackAddToCartEvent(data: { name: string; price: number; quantit
 export function trackInitiateCheckoutEvent(data: { name?: string; price: number; quantity?: number }, settings?: PixelSettings) {
   if (settings?.trackInitiateCheckout !== false) {
     dispatchPixelEvent('InitiateCheckout', {
-      content_name: data.name || 'باقة سنام بيو الأصلية',
+      content_name: data.name || 'باقة كريم المعجزة الأصلية',
       value: data.price,
       quantity: data.quantity || 1,
       currency: 'MAD'
@@ -613,10 +613,10 @@ export function fireTestPixelEvent(settings?: PixelSettings): { success: boolean
 
   // Dispatch Test ViewContent & InitiateCheckout
   dispatchPixelEvent('ViewContent', {
-    content_name: 'تجربة بكسل سنام بيو (Test Event)',
+    content_name: 'تجربة بكسل كريم المعجزة (Test Event)',
     value: 299,
     currency: 'MAD',
-    content_id: 'TEST-SNB'
+    content_id: 'TEST-MRC'
   }, settings);
 
   dispatchPixelEvent('InitiateCheckout', {

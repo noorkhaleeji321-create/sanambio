@@ -15,7 +15,7 @@ interface QueuedEvent {
   meta?: string;
 }
 
-const VISITOR_KEY = 'sanambio_vday_v1';
+const VISITOR_KEY = 'miracle_cream_vday_v1';
 const SAFE_META_RE = /^[a-zA-Z0-9_-]{1,32}$/;
 
 const IMMEDIATE_EVENTS = new Set<StoreAnalyticsEventType>([

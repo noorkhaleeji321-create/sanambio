@@ -88,10 +88,10 @@ export const CustomerReviews: React.FC = () => {
             شهادات وتجارب حقيقية
           </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 mt-3 mb-3">
-            ماذا يقول عملاؤنا في المغرب عن {settings.storeName || 'Sanambio'}؟
+            ماذا يقول عملاؤنا في المغرب عن {settings.storeName || 'كريم المعجزة'}؟
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            تجارب حية من أمهات وآباء ورياضيين استعادوا راحتهم ونشاطهم اليومي بفضل الله ثم بفضل دهن السنام
+            تجارب حية من أمهات وآباء ورياضيين استعادوا راحتهم ونشاطهم اليومي بفضل الله ثم بفضل كريم المعجزة (Miracle Cream)
           </p>
         </div>
 
@@ -262,7 +262,7 @@ export const CustomerReviews: React.FC = () => {
             </button>
 
             <h3 className="text-xl font-black text-slate-900 mb-1">
-              شاركنا رأيك في دهن سنام الجمل {settings.storeName || 'Sanambio'}
+              شاركنا رأيك في {settings.storeName || 'كريم المعجزة'} (Miracle Cream)
             </h3>
             <p className="text-xs text-slate-600 mb-6">
               رأيك يهمنا ويساعد الآخرين على اتخاذ القرار الصحي المناسب
@@ -316,7 +316,7 @@ export const CustomerReviews: React.FC = () => {
                     rows={4}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    placeholder="اكتب كيف ساعدك دهن السنام في تخفيف الألم والراحة..."
+                    placeholder="اكتب كيف ساعدك كريم المعجزة في تخفيف الألم والراحة..."
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
                   />
                 </div>

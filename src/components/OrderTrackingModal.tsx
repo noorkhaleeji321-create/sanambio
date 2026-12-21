@@ -172,7 +172,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   type="text"
                   value={orderNumber}
                   onChange={(e) => setOrderNumber(e.target.value)}
-                  placeholder="رقم الطلب (مثال: SNB-1090)"
+                  placeholder="رقم الطلب (مثال: MRC-1090)"
                   dir="ltr"
                   className="w-full pl-3 pr-9 py-2.5 rounded-xl border border-slate-300 text-xs bg-white text-right focus:border-amber-600 focus:outline-hidden font-mono"
                 />
@@ -213,7 +213,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                 {errorMsg || 'لم يتم العثور على طلب مطابق لهذه البيانات'}
               </h4>
               <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-                تأكد من كتابة رقم الطلب (مثال: <strong>SNB-XXXX</strong>) ورقم الهاتف المغربي الذي سجلت به الطلب.
+                تأكد من كتابة رقم الطلب (مثال: <strong>MRC-XXXX</strong>) ورقم الهاتف المغربي الذي سجلت به الطلب.
               </p>
             </div>
           )}

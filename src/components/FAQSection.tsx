@@ -26,7 +26,7 @@ export const FAQSection: React.FC = () => {
             كل ما تود معرفته قبل تأكيد طلبك
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            إجابات واضحة ومباشرة عن أهم تساؤلات زبنائنا حول دهن سنام الجمل وطريقة الشحن والضمان
+            إجابات واضحة ومباشرة عن أهم تساؤلات زبنائنا حول كريم المعجزة (Miracle Cream) وطريقة الشحن والضمان
           </p>
         </div>
 
@@ -77,7 +77,7 @@ export const FAQSection: React.FC = () => {
           </div>
 
           <a
-            href={formatWhatsAppUrl(settings.whatsappNumber, 'السلام عليكم، لدي استفسار بخصوص مرهم سنام بيو')}
+            href={formatWhatsAppUrl(settings.whatsappNumber, 'السلام عليكم، لدي استفسار بخصوص كريم المعجزة (Miracle Cream)')}
             target="_blank"
             rel="noopener noreferrer"
             className="bg-white hover:bg-amber-50 text-slate-900 font-extrabold text-xs sm:text-sm py-3 px-6 rounded-xl shadow-md transition-all flex items-center gap-2 shrink-0"

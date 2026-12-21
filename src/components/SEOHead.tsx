@@ -23,7 +23,7 @@ export const SEOHead: React.FC = () => {
     // 1. Dynamic Page Title
     const title =
       seo?.metaTitle ||
-      `${settings.storeName} - دهن سنام الجمل الأصلي | ${settings.brandTagline || 'علاج طبيعي لآلام المفاصل والظهر'}`;
+      `${settings.storeName} - كريم التدليك الموضعي للمفاصل والعضلات | ${settings.brandTagline || 'Rheumatoid Arthritis Miracle Cream'}`;
     document.title = title;
 
     const setMetaTag = (attrName: 'name' | 'property', attrValue: string, content: string) => {
@@ -52,7 +52,7 @@ export const SEOHead: React.FC = () => {
     const desc =
       seo?.metaDescription ||
       settings.heroSubheadline ||
-      'دهن سنام الجمل الطبيعي الخالص لعلاج آلام المفاصل والركبة والظهر وعرق النسا.';
+      'كريم المعجزة (Rheumatoid Arthritis Miracle Cream) من Afrique Soap، كريم التدليك الموضعي للمفاصل والعضلات لراحة الركبتين والظهر والرقبة.';
     setMetaTag('name', 'description', desc);
     setMetaTag('property', 'og:description', desc);
     setMetaTag('name', 'twitter:description', desc);
@@ -60,23 +60,23 @@ export const SEOHead: React.FC = () => {
     // 3. Keywords & Author
     const keywords =
       seo?.keywords ||
-      'دهن سنام الجمل, علاج المفاصل, علاج خشونة الركبة, دهن سنام الجمل المغرب, عرق النسا, سياتيك';
+      'كريم المعجزة, Rheumatoid Arthritis Miracle Cream, Afrique Soap, كريم التدليك الموضعي, آلام المفاصل والعضلات, راحة الركبتين, آلام الظهر, آلام الرقبة, المغرب';
     setMetaTag('name', 'keywords', keywords);
-    setMetaTag('name', 'author', settings.storeName || 'Sanambio Maroc');
+    setMetaTag('name', 'author', settings.storeName || 'كريم المعجزة');
 
     // 4. OpenGraph & Twitter Titles + Images
     setMetaTag('property', 'og:title', title);
     setMetaTag('name', 'twitter:title', title);
-    setMetaTag('property', 'og:site_name', settings.storeName || 'Sanambio Maroc');
+    setMetaTag('property', 'og:site_name', settings.storeName || 'كريم المعجزة');
 
     const primaryImage = formatImageUrl(
       settings.media?.heroProductImage || settings.media?.productGallery?.[0],
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg'
+      'https://www.sanambio.online/assets/aistudio/product-0093_694e2984.webp'
     );
     setMetaTag('property', 'og:image', primaryImage);
     setMetaTag('name', 'twitter:image', primaryImage);
     setMetaTag('property', 'og:image:alt', title);
-    setMetaTag('name', 'twitter:image:alt', settings.storeName || 'Sanambio Maroc');
+    setMetaTag('name', 'twitter:image:alt', settings.storeName || 'كريم المعجزة');
 
     // 5. Canonical URL & hreflang alternates (strictly normalized to official www domain)
     const OFFICIAL_CANONICAL = 'https://www.sanambio.online/';
@@ -131,7 +131,7 @@ export const SEOHead: React.FC = () => {
     }
 
     // 7. Dynamic Schema.org Structured Data (JSON-LD)
-    const ldId = 'sanambio-jsonld';
+    const ldId = 'miracle-cream-jsonld';
     let ldScript = document.getElementById(ldId) as HTMLScriptElement | null;
     if (seo?.enableStructuredData !== false) {
       const approvedReviews = reviews.filter((r) => r.status === 'approved');
@@ -166,7 +166,7 @@ export const SEOHead: React.FC = () => {
             '@type': 'WebSite',
             '@id': `${canonical}#website`,
             url: canonical,
-            name: settings.storeName || 'Sanambio Maroc',
+            name: settings.storeName || 'كريم المعجزة',
             description: desc,
             inLanguage: 'ar-MA',
           },
@@ -176,10 +176,10 @@ export const SEOHead: React.FC = () => {
             name: title,
             image: productImages,
             description: desc,
-            sku: 'SNB-CAMEL-100ML',
+            sku: 'MRC-100ML',
             brand: {
               '@type': 'Brand',
-              name: settings.storeName || 'Sanambio Maroc',
+              name: settings.storeName || 'Afrique Soap - كريم المعجزة',
             },
             aggregateRating: {
               '@type': 'AggregateRating',
@@ -201,9 +201,9 @@ export const SEOHead: React.FC = () => {
           {
             '@type': 'LocalBusiness',
             '@id': `${canonical}#store`,
-            name: settings.storeName || 'Sanambio Maroc',
+            name: settings.storeName || 'كريم المعجزة',
             image: primaryImage,
-            telephone: settings.phone || '+212661894520',
+            telephone: settings.phone || '+212775044615',
             priceRange: `${lowPrice} MAD - ${highPrice} MAD`,
             address: {
               '@type': 'PostalAddress',

@@ -187,7 +187,7 @@ export const SettingsTab: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <div className="w-12 h-12 rounded-xl overflow-hidden border border-amber-300 bg-amber-50 shrink-0 flex items-center justify-center shadow-xs">
                 <img
-                  src={settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage || "https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg"}
+                  src={settings.media?.logoUrl || settings.logoUrl || settings.media?.heroProductImage || "/assets/aistudio/product-0093_694e2984.webp"}
                   alt="Logo"
                   className="w-full h-full object-cover"
                 />
@@ -544,7 +544,7 @@ export const SettingsTab: React.FC = () => {
             <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
               <code className="font-mono text-emerald-800 truncate">{formatWhatsAppUrl(settings.whatsappNumber)}</code>
               <a
-                href={formatWhatsAppUrl(settings.whatsappNumber, 'تجربة رابط الواتساب لمتجر Sanambio')}
+                href={formatWhatsAppUrl(settings.whatsappNumber, 'تجربة رابط الواتساب لمتجر كريم المعجزة')}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-0.5 rounded-lg shrink-0"

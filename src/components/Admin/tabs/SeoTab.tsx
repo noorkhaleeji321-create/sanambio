@@ -26,9 +26,9 @@ export const SeoTab: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
   const currentSeo = settings.seo || {
-    metaTitle: 'دهن سنام الجمل Sanambio® الأصلي بالمغرب | علاج طبيعي لآلام المفاصل والظهر',
-    metaDescription: 'دهن سنام الجمل Sanambio الطبيعي 100% للتخلص من آلام المفاصل، الروماتيزم، خشونة الركبة، والظهر وعرق النسا (السياتيك). نتائج مضمونة وتوصيل بالمجان.',
-    keywords: 'دهن سنام الجمل الأصلي, علاج آلام المفاصل, علاج خشونة الركبة, دهن سنام الجمل المغرب, علاج عرق النسا, سياتيك, شحم سنام الجمل',
+    metaTitle: 'كريم المعجزة Rheumatoid Arthritis Miracle Cream الأصلي بالمغرب | لراحة المفاصل والعضلات',
+    metaDescription: 'كريم المعجزة الأصلي (Afrique Soap) للتدليك الموضعي للمفاصل والعضلات وراحة الركبتين والظهر والرقبة. توصيل سريع لجميع مدن المغرب والدفع عند الاستلام.',
+    keywords: 'كريم المعجزة, Rheumatoid Arthritis Miracle Cream, Afrique Soap, كريم التدليك الموضعي, راحة المفاصل والعضلات, ألم الركبتين, ألم الظهر والرقبة, المغرب',
     googleSiteVerification: '',
     canonicalUrl: '',
     enableStructuredData: true
@@ -148,11 +148,11 @@ export const SeoTab: React.FC = () => {
             </span>
             <span className="text-[11px] text-slate-700" dir="ltr">{previewHost}</span>
             <span className="text-slate-400">›</span>
-            <span className="text-[11px] text-slate-500">{settings.storeName || 'Sanambio Maroc'}</span>
+            <span className="text-[11px] text-slate-500">{settings.storeName || 'كريم المعجزة'}</span>
           </div>
 
           <h4 className="text-sm sm:text-base font-semibold text-[#1a0dab] hover:underline cursor-pointer leading-tight">
-            {currentSeo.metaTitle || `${settings.storeName} - دهن سنام الجمل الأصلي`}
+            {currentSeo.metaTitle || `${settings.storeName} - كريم المعجزة الأصلي`}
           </h4>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-700 font-medium">
@@ -201,7 +201,7 @@ export const SeoTab: React.FC = () => {
             type="text"
             value={currentSeo.metaTitle || ''}
             onChange={(e) => handleUpdateSeo({ metaTitle: e.target.value })}
-            placeholder="مثال: دهن سنام الجمل Sanambio® الأصلي بالمغرب | علاج طبيعي لآلام المفاصل والظهر"
+            placeholder="مثال: كريم المعجزة Rheumatoid Arthritis Miracle Cream الأصلي بالمغرب | لراحة المفاصل والعضلات"
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:border-blue-500 focus:bg-white bg-slate-50"
           />
         </div>
@@ -236,7 +236,7 @@ export const SeoTab: React.FC = () => {
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:border-blue-500 focus:bg-white bg-slate-50"
           />
           <p className="text-[10px] text-slate-500 mt-1">
-            💡 كلمات مفتاحية عالية البحث: دهن سنام الجمل الأصلي، علاج آلام المفاصل، خشونة الركبة، عرق النسا بوزلوم، سياتيك، سنام الإبل المغرب
+            💡 كلمات مفتاحية عالية البحث: كريم المعجزة، Rheumatoid Arthritis Miracle Cream، Afrique Soap، كريم التدليك الموضعي، راحة الركبتين، ألم الظهر والرقبة، المغرب
           </p>
         </div>
 

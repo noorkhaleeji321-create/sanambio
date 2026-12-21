@@ -5,8 +5,7 @@ import { formatWhatsAppUrl, formatPhoneCallUrl } from '../lib/contactUtils';
 import { getCachedImageUrl } from '../lib/videoUtils';
 import type { PolicyTab } from '../App';
 
-const DEFAULT_LOGO =
-  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg';
+const DEFAULT_LOGO = '/assets/aistudio/product-0093_694e2984.webp';
 
 interface FooterProps {
   onOpenTracking?: () => void;
@@ -31,7 +30,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
               <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-amber-400/40 shadow-xs bg-amber-50 shrink-0">
                 <img
                   src={logoSrc}
-                  alt={settings.storeName || 'Sanambio'}
+                  alt={settings.storeName || 'كريم المعجزة'}
                   width={32}
                   height={32}
                   decoding="async"
@@ -43,12 +42,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
                 />
               </div>
               <span className="text-lg font-black text-white">
-                {settings.storeName || 'Sanambio'}
+                {settings.storeName || 'كريم المعجزة'}
                 <span className="text-amber-500">®</span>
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed mb-4">
-              {settings.brandTagline || 'المنتج المغربي الطبيعي الأصلي المستخلص من سنام الجمل لراحة تدوم وحرية في الحركة.'}
+              {settings.brandTagline || 'كريم التدليك الموضعي للمفاصل والعضلات (Rheumatoid Arthritis Miracle Cream) لراحة الركبتين والظهر والرقبة.'}
             </p>
           </div>
 
@@ -157,7 +156,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
               <a
                 href={formatWhatsAppUrl(
                   settings.whatsappNumber,
-                  'السلام عليكم، بغيت نستفسر على مرهم سنام الجمل SanamBio'
+                  'السلام عليكم، بغيت نستفسر على كريم المعجزة (Rheumatoid Arthritis Miracle Cream)'
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -192,7 +191,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenTracking, onOpenAdmin, onO
             >
               ©
             </button>{' '}
-            {new Date().getFullYear()} {settings.storeName || 'Sanambio'}® Maroc.
+            {new Date().getFullYear()} {settings.storeName || 'كريم المعجزة'}® Maroc.
           </span>
           <span>صُنِعَ بعناية لخدمة صحة وراحة الأسرة المغربية.</span>
         </div>

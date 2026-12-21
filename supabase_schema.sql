@@ -1,5 +1,5 @@
 -- =========================================================================
--- SQL SCHEMA FOR SUPABASE DATABASE (Sanambio Maroc - المتجر الإلكتروني)
+-- SQL SCHEMA FOR SUPABASE DATABASE (كريم المعجزة - Rheumatoid Arthritis Miracle Cream)
 -- Project URL: https://ecowrkizfpmcpsyzvvze.supabase.co
 -- =========================================================================
 -- تعليمات التشغيل السريع:
@@ -80,10 +80,10 @@ CREATE TRIGGER trg_customers_updated_at
 -- -------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.store_settings (
     id TEXT PRIMARY KEY DEFAULT 'main',
-    store_name TEXT NOT NULL DEFAULT 'Sanambio Maroc',
-    store_slogan TEXT DEFAULT 'دهن سنام الجمل الطبيعي 100% الأصلي',
-    hero_headline TEXT DEFAULT 'تخلص نهائياً من آلام المفاصل والظهر واستعد حريتك في الحركة بدون ألم',
-    hero_subheadline TEXT DEFAULT 'التركيبة الصحراوية الأصلية المستخلصة من دهن سنام الجمل الطبيعي 100%، فعالية مثبتة في تخفيف الالتهابات، خشونة الركبة، وعرق النسا (بوزلوم) من أول أسبوع.',
+    store_name TEXT NOT NULL DEFAULT 'كريم المعجزة',
+    store_slogan TEXT DEFAULT 'كريم التدليك الموضعي للمفاصل والعضلات - Rheumatoid Arthritis Miracle Cream',
+    hero_headline TEXT DEFAULT 'تخلص من آلام المفاصل والعضلات واستعد حريتك في الحركة براحة تامة',
+    hero_subheadline TEXT DEFAULT 'كريم المعجزة (Rheumatoid Arthritis Miracle Cream) من Afrique Soap، كريم التدليك الموضعي للمفاصل والعضلات لراحة الركبتين والظهر والرقبة بتركيبة عشبية مركزة وسريعة الامتصاص.',
     phone TEXT DEFAULT '+212 661-894520',
     whatsapp TEXT DEFAULT '+212661894520',
     announcement_text TEXT DEFAULT '🔥 عرض خاص اليوم فقط: تخفيض يصل إلى 50% + توصيل بالمجان والدفع بعد استلام وفحص المنتج في جميع مدن المغرب',
@@ -123,8 +123,8 @@ INSERT INTO public.store_settings (
     desert_bg_image_url
 ) VALUES (
     'main',
-    'Sanambio Maroc',
-    'دهن سنام الجمل الطبيعي 100% الأصلي',
+    'كريم المعجزة',
+    'كريم التدليك الموضعي للمفاصل والعضلات - Rheumatoid Arthritis Miracle Cream',
     '+212 661-894520',
     '+212661894520',
     '🔥 عرض خاص اليوم فقط: تخفيض يصل إلى 50% + توصيل بالمجان والدفع بعد استلام وفحص المنتج في جميع مدن المغرب',

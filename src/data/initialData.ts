@@ -1,5 +1,7 @@
 import { ProductOffer, Order, CustomerReview, Coupon, StoreSettings, PainPoint } from '../types/store';
 
+export const PRODUCT_MAIN_IMAGE = '/assets/aistudio/product-0093_694e2984.webp';
+
 export const MOROCCAN_CITIES = [
   'الدار البيضاء (Casablanca)',
   'الرباط (Rabat)',
@@ -44,97 +46,97 @@ export const MOROCCAN_CITIES = [
 export const INITIAL_OFFERS: ProductOffer[] = [
   {
     id: 'offer-1',
-    title: '2 علب + علبة مجاناً (3 علب) (300ml)',
-    subtitle: 'كورس البداية والراحة السريعة',
-    quantity: 3,
-    price: 119,
-    originalPrice: 149,
-    discountPercentage: 20,
+    title: 'علبة واحدة (100ml)',
+    subtitle: 'تجربة الراحة السريعة',
+    quantity: 1,
+    price: 70,
+    originalPrice: 99,
+    discountPercentage: 29,
     popular: false,
     bestValue: false,
-    tag: 'عرض خاص',
+    tag: 'عرض التجربة',
     freeShipping: true,
-    freeGift: 'علبة مجاناً + توصيل مجاني لجميع المدن',
-    description: 'تكفي لمدة شهر ونصف تقريباً لتخفيف الآلام اليومية والالتهابات الموضعية.'
+    freeGift: 'توصيل لجميع المدن + الدفع عند الاستلام',
+    description: 'عبوة 100ml مركزة من كريم المعجزة (Rheumatoid Arthritis Miracle Cream) لتهدئة آلام المفاصل والعضلات اليومية.'
   },
   {
     id: 'offer-2',
-    title: '3 علب + علبة مجاناً (4 علب) (400ml)',
-    subtitle: 'كورس العلاج المكثف',
-    quantity: 4,
-    price: 149,
-    originalPrice: 199,
-    discountPercentage: 25,
+    title: 'علبتان (200ml)',
+    subtitle: 'كورس العناية المكثف',
+    quantity: 2,
+    price: 100,
+    originalPrice: 198,
+    discountPercentage: 49,
     popular: false,
     bestValue: false,
-    tag: 'تخفيض 25%',
+    tag: 'تخفيض 49%',
     freeShipping: true,
-    freeGift: 'علبة مجاناً + توصيل سريع مجاني VIP',
-    description: 'كورس موصى به لتخفيف الاحتكاك وتسكين آلام المفاصل والركبة والظهر.'
+    freeGift: 'توصيل مجاني لجميع المدن',
+    description: 'كورس موصى به لتخفيف آلام الركبتين والظهر والرقبة واستعادة مرونة الحركة.'
   },
   {
     id: 'offer-3',
-    title: '5 علب + علبة مجاناً (6 علب)',
-    subtitle: 'الباقة العائلية الاقتصادية الكبرى',
-    quantity: 6,
-    price: 199,
-    originalPrice: 299,
-    discountPercentage: 33,
+    title: '3 علب (300ml)',
+    subtitle: 'الباقة الأكثر طلباً والأوفر',
+    quantity: 3,
+    price: 130,
+    originalPrice: 297,
+    discountPercentage: 56,
     popular: true,
     bestValue: true,
     tag: 'الأكثر طلباً والأوفر',
     freeShipping: true,
-    freeGift: 'علبة سادسة مجاناً + توصيل سريع مجاني VIP',
-    description: 'العرض الأقوى والأوفر: كورس علاجي متكامل ومثالي للاستخدام العائلي أو حالات الآلام المزمنة.'
+    freeGift: 'توصيل سريع مجاني VIP + الدفع بعد المعاينة',
+    description: 'العرض الأقوى والأوفر: كورس متكامل مثالي للاستخدام العائلي أو حالات الآلام المزمنة.'
   }
 ];
 
 export const FAQS = [
   {
-    q: 'هل دهن سنام الجمل Sanambio طبيعي 100% وأصلي؟',
-    a: 'نعم بكل تأكيد. منتج Sanambio مستخلص من أجود أنواع سنام الإبل الصحراوية المغربية النقية مع زيوت وأعشاب نباتية مهدئة، بدون أي مواد كيميائية أو ملونات صناعية أو بارابين.'
+    q: 'هل كريم المعجزة (Rheumatoid Arthritis Miracle Cream) طبيعي وآمن؟',
+    a: 'نعم بكل تأكيد. كريم المعجزة من Afrique Soap مصمم بتركيبة عشبية مركزة مخصصة للتدليك الموضعي للمفاصل والعضلات (100ml)، للاستعمال الخارجي فقط، خالٍ من الكورتيزون والبارابين ولا يترك أثراً دهنياً مزعجاً.'
   },
   {
-    q: 'كيف يعمل الدهن وما هي مدة ظهور النتائج؟',
-    a: 'يبدأ الإحساس بالراحة وتسكين الألم الموضعي خلال 15 إلى 30 دقيقة من التدليك بفضل قدرته الفائقة على النفاذ السريع. أما بالنسبة للتحسن الجذري في مرونة المفصل والتخلص من الخشونة، فينصح باتباع كورس متكامل لمدة 2 إلى 3 أسابيع.'
+    q: 'كيف يعمل كريم المعجزة وما هي مدة ظهور النتائج؟',
+    a: 'يمنح إحساساً لطيفاً بالدفء والراحة الموضعية خلال 15 إلى 30 دقيقة من التدليك الدائري بفضل سرعة امتصاصه. ومع الانتظام في الاستعمال مرتين يومياً لمدة 2 إلى 3 أسابيع تلاحظ تحسناً واضحاً في مرونة الركبتين والظهر والرقبة.'
   },
   {
     q: 'ما هي طريقة الاستعمال الصحيحة للحصول على أفضل نتيجة؟',
-    a: '1. تنظيف المكان المصاب بماء دافئ وتجفيفه بلطف لفتح مسام الجلد.\n2. أخذ كمية مناسبة من الدهن وتدليكها بحركات دائرية هادئة لمدة 5 دقائق حتى يتشربه الجلد كلياً.\n3. تغطية المنطقة بلباس دافئ وتكرار العملية مرتين يومياً (صباحاً وقبل النوم).'
+    a: '1. تنظيف وتجفيف منطقة الألم جيداً قبل التطبيق.\n2. وضع كمية صغيرة من كريم المعجزة والتدليك بحركات دائرية هادئة لمدة 5 دقائق حتى الامتصاص الكامل.\n3. غسل اليدين جيداً بعد كل استعمال وتكرار العملية مرتين يومياً (صباحاً ومساءً).'
+  },
+  {
+    q: 'ما هي المناطق التي يمكن تطبيق الكريم عليها؟',
+    a: 'مناسب للتدليك الموضعي للركبتين، أسفل الظهر والعمود الفقري، عرق النسا (بوزلوم/السياتيك)، الرقبة والأكتاف، اليدين، المرفقين، ومفاصل القدمين.'
   },
   {
     q: 'كيف تتم عملية التوصيل والدفع؟',
-    a: 'التوصيل مجاني 100% لجميع مدن وقرى المملكة المغربية. الدفع يكون نقداً عند الاستلام (COD) فقط بعد أن يصلك الموزع إلى باب منزلك وتتأكد من سلامة الطرد والمنتج بنفسك.'
-  },
-  {
-    q: 'هل هناك أي آثار جانبية أو موانع استعمال؟',
-    a: 'المنتج طبيعي وآمن تماماً للاستخدام الخارجي لجميع الفئات العمرية بما في ذلك كبار السن. لا توجد أي آثار جانبية سلبية.'
+    a: 'التوصيل مجاني وسريع لجميع مدن وقرى المملكة المغربية. الدفع يكون نقداً عند الاستلام (COD) فقط بعد أن يصلك الموزع إلى باب منزلك وتتأكد من سلامة الطرد والمنتج بنفسك.'
   },
   {
     q: 'ماذا لو لم أحصل على النتيجة المرجوة؟',
-    a: 'نحن نثق تماماً في جودة وفعالية دهن Sanambio الأصلي، ونقدم ضمان استبدال أو استرجاع لمدة 30 يوماً في حال وجود أي مشكلة.'
+    a: 'نحن نثق تماماً في جودة وفعالية كريم المعجزة الأصلي، ونقدم ضمان استبدال أو استرجاع في حال وجود أي مشكلة أو تلف عند الاستلام.'
   }
 ];
 
 export const INITIAL_SETTINGS: StoreSettings = {
-  storeName: 'Sanambio Maroc',
-  brandTagline: 'دهن سنام الجمل الطبيعي 100% الأصلي',
-  logoUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg',
+  storeName: 'كريم المعجزة',
+  brandTagline: 'كريم التدليك الموضعي للمفاصل والعضلات',
+  logoUrl: PRODUCT_MAIN_IMAGE,
   networkStatusIconUrl: '',
-  phone: '+212 661-894520',
-  whatsappNumber: '+212661894520',
-  whatsappSupportUrl: 'https://wa.me/212661894520',
-  heroHeadline: 'تخلص نهائياً من آلام المفاصل والظهر واستعد حريتك في الحركة بدون ألم',
-  heroSubheadline: 'التركيبة الصحراوية الأصلية المستخلصة من دهن سنام الجمل الطبيعي 100%، فعالية مثبتة في تخفيف الالتهابات، خشونة الركبة، وعرق النسا (بوزلوم) من أول أسبوع.',
+  phone: '+212775044615',
+  whatsappNumber: '+212775044615',
+  whatsappSupportUrl: 'https://wa.me/212775044615',
+  heroHeadline: 'كريم المعجزة لراحة الركبتين والظهر والرقبة — استعد مرونة حركتك بدون ألم',
+  heroSubheadline: 'كريم التدليك الموضعي للمفاصل والعضلات Rheumatoid Arthritis Miracle Cream (100ml) بتركيبة عشبية مركزة وسريعة الامتصاص لتخفيف آلام المفاصل، خشونة الركبة، الظهر، وعرق النسا (بوزلوم).',
   heroSocialProofText: '+14,800 زبون راضٍ بالمغرب',
-  announcementText: '🔥 عرض خاص اليوم فقط: تخفيض يصل إلى 50% + توصيل بالمجان والدفع بعد استلام وفحص المنتج في جميع مدن المغرب',
+  announcementText: '🔥 عرض خاص اليوم فقط: كريم المعجزة الأصلي (100ml) بأثمنة حصرية + توصيل بالمجان والدفع بعد استلام وفحص المنتج في جميع مدن المغرب',
   enableAnnouncement: true,
   enableStockTicker: true,
   enableCountdown: true,
-  heroCountdownHours: 4,
+  heroCountdownHours: 3,
   initialStock: 150,
   remainingStock: 19,
-  currency: 'درهم',
+  currency: 'DH',
   freeShippingThreshold: 0,
   guaranteeDays: 30,
   deliveryEstimate: '24 إلى 48 ساعة كحد أقصى',
@@ -142,20 +144,13 @@ export const INITIAL_SETTINGS: StoreSettings = {
   floatingBackgroundTheme: 'all',
   faqs: FAQS,
   media: {
-    logoUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg',
+    logoUrl: PRODUCT_MAIN_IMAGE,
     networkStatusIconUrl: '',
-    heroProductImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg',
-    productGallery: [
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624751530_Sorat_montaj_dona_taghyar_chakl_6e3fbf4a.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624760599_Sorat_montaj_wa7d_dona_taghyar_ea8d1f41.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624773353_686536246_122112316791268973_2073740218502751616_n.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624781649_685146239_122112319455268973_8323413426448033081_n.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624792591_681522133_122112319677268973_659457465447597181_n.jpg',
-      'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/gallery/1797624801507_1.jpg'
-    ],
+    heroProductImage: PRODUCT_MAIN_IMAGE,
+    productGallery: [PRODUCT_MAIN_IMAGE],
     autoSlideGallery: true,
     gallerySpeed: 5000,
-    lifestyleImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797618611070_Girl_holding_product_998f9ae5.jpg',
+    lifestyleImage: PRODUCT_MAIN_IMAGE,
     anatomicalImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1791459145261_7a11670f-60ae-483f-a2c0-2b396398d2cb.jpg',
     painAreaImages: {
       knee: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg',
@@ -164,8 +159,8 @@ export const INITIAL_SETTINGS: StoreSettings = {
       neck: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/neck_shoulder.jpg',
       joints: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/hand_joints_rheumatism.jpg'
     },
-    doctorVideoUrl: 'https://youtu.be/yPDfuwox5Oo',
-    doctorVideoPoster: 'https://img.youtube.com/vi/yPDfuwox5Oo/maxresdefault.jpg',
+    doctorVideoUrl: 'https://youtu.be/9N2g35dvmCs',
+    doctorVideoPoster: 'https://img.youtube.com/vi/9N2g35dvmCs/maxresdefault.jpg',
     doctorChannelName: 'Dr. Younes Health',
     doctorSubText: 'الصحة مفهومة في 60 ثانية'
   },
@@ -174,9 +169,9 @@ export const INITIAL_SETTINGS: StoreSettings = {
     codLabel: 'الدفع عند الاستلام (COD) - بعد معاينة الطرد',
     enableBankTransfer: false,
     bankTransferLabel: 'تحويل بنكي مباشر (Virement Bancaire)',
-    bankDetails: 'Attijariwafa Bank - RIB: 007 780 0001234567890123 45 (Sanambio SARL)',
+    bankDetails: 'Attijariwafa Bank - RIB: 007 780 0001234567890123 45 (Miracle Cream)',
     shippingCost: 0,
-    freeShippingLabel: 'توصيل مجاني لجميع مدن المغرب (0 درهم)',
+    freeShippingLabel: 'توصيل مجاني لجميع مدن المغرب (0 DH)',
     checkoutButtonText: 'تأكيد الطلب الآن (الدفع عند الاستلام)',
     orderSuccessTitle: 'تم تسجيل طلبك بنجاح!',
     orderSuccessMessage: 'سيتصل بك فريق خدمة العملاء خلال ساعات لتأكيد موعد الشحن والتسليم.'
@@ -184,14 +179,14 @@ export const INITIAL_SETTINGS: StoreSettings = {
   aiBot: {
     enabled: true,
     botName: 'د. يونس',
-    botRoleTitle: 'استشاري جراحة المفاصل والعظام وخبير الطب التكميلي بـ SanamBio',
+    botRoleTitle: 'مستشار صحة المفاصل وخبير كريم المعجزة (Miracle Cream)',
     tone: 'persuasive_doctor',
-    welcomeMessage: 'السلام عليكم ورحمة الله وبركاته! مرحباً بك مع د. يونس، مستشارك في دهن سنام الجمل SanamBio.\n\nقولي بصراحة، فين كتحس بالألم دابا (الركبة، أسفل الظهر، بوزلوم، الرقبة، ولا اليدين) وشحال هادي وهو معاك؟ نجاوبك مباشرة ونرشدك للعرض الأنسب لحالتك.',
+    welcomeMessage: 'السلام عليكم ورحمة الله وبركاته! مرحباً بك مع د. يونس، مستشارك في كريم المعجزة (Rheumatoid Arthritis Miracle Cream).\n\nقولي بصراحة، فين كتحس بالألم دابا (الركبتين، أسفل الظهر، بوزلوم، الرقبة، ولا اليدين) وشحال هادي وهو معاك؟ نجاوبك مباشرة ونرشدك للعرض الأنسب لحالتك.',
     suggestedQuestions: [
       'عندي ألم وخشونة في الركبة وطقطقة',
       'كنعاني من عرق النسا (بوزلوم) وأسفل الظهر',
       'شنو هي العروض والأثمنة المتوفرة اليوم؟',
-      'واش طبيعي 100% وكيفاش طريقة الاستعمال؟',
+      'واش كريم المعجزة آمن وكيفاش طريقة الاستعمال؟',
       'كيفاش ندوز الطلب والدفع عند الاستلام؟'
     ]
   },
@@ -212,9 +207,9 @@ export const INITIAL_SETTINGS: StoreSettings = {
     testEventMode: false
   },
   seo: {
-    metaTitle: 'دهن سنام الجمل Sanambio® الأصلي بالمغرب | علاج طبيعي لآلام المفاصل والظهر',
-    metaDescription: 'دهن سنام الجمل Sanambio الأصلي 100% للتخلص من آلام المفاصل، الروماتيزم، خشونة الركبة، والظهر وعرق النسا (السياتيك). نتائج مضمونة وسريعة مع توصيل بالمجان والدفع بعد المعاينة.',
-    keywords: 'دهن سنام الجمل الأصلي, علاج آلام المفاصل, علاج خشونة الركبة, دهن سنام الجمل المغرب, علاج عرق النسا, سياتيك, شحم سنام الجمل, مرهم المفاصل, Sanambio Maroc',
+    metaTitle: 'كريم المعجزة | Rheumatoid Arthritis Miracle Cream للمفاصل والعضلات',
+    metaDescription: 'كريم المعجزة كريم التدليك الموضعي للمفاصل والعضلات Rheumatoid Arthritis Miracle Cream لراحة الركبتين والظهر والرقبة وتخفيف الروماتيزم وعرق النسا. توصيل مجاني بالمغرب والدفع عند الاستلام.',
+    keywords: 'كريم المعجزة, Rheumatoid Arthritis Miracle Cream, Afrique Soap Miracle Cream, كريم التدليك الموضعي للمفاصل والعضلات, راحة الركبتين والظهر والرقبة, علاج آلام المفاصل, علاج خشونة الركبة',
     googleSiteVerification: '8UW6k9fJy7ZHt6CN8m0Ug3S8TBp0rb9vugJX8pX5lNo',
     canonicalUrl: '',
     enableStructuredData: true
@@ -224,15 +219,15 @@ export const INITIAL_SETTINGS: StoreSettings = {
 export const INITIAL_ORDERS: Order[] = [
   {
     id: 'ord-1001',
-    orderNumber: 'SNB-1089',
+    orderNumber: 'MRC-1089',
     customerName: 'الحاج عبد الله الفاسي',
     phone: '0661248910',
     city: 'فاس (Fès)',
     address: 'حي النرجس، شارع القدس إقامة 14 شقة 3',
     offerId: 'offer-2',
-    offerTitle: '2 علب + هدية مجانية',
+    offerTitle: 'علبتان (200ml)',
     quantity: 2,
-    totalAmount: 299,
+    totalAmount: 100,
     status: 'delivered',
     notes: 'يرجى الاتصال في الصباح الباكر',
     createdAt: '2026-10-04T10:15:00',
@@ -241,15 +236,15 @@ export const INITIAL_ORDERS: Order[] = [
   },
   {
     id: 'ord-1002',
-    orderNumber: 'SNB-1090',
+    orderNumber: 'MRC-1090',
     customerName: 'فاطمة الزهراء الإدريسي',
     phone: '0672114590',
     city: 'الدار البيضاء (Casablanca)',
     address: 'المعاريف، زنقة نورماندي عمارة 8',
     offerId: 'offer-2',
-    offerTitle: '2 علب + هدية مجانية',
+    offerTitle: 'علبتان (200ml)',
     quantity: 2,
-    totalAmount: 299,
+    totalAmount: 100,
     status: 'shipping',
     notes: 'التسليم بعد الساعة الرابعة زوالاً',
     createdAt: '2026-10-05T14:30:00',
@@ -258,15 +253,15 @@ export const INITIAL_ORDERS: Order[] = [
   },
   {
     id: 'ord-1003',
-    orderNumber: 'SNB-1091',
+    orderNumber: 'MRC-1091',
     customerName: 'محمد بنعلي',
     phone: '0663459012',
     city: 'طنجة (Tanger)',
     address: 'شارع المقاومة، بالقرب من محطة القطار',
     offerId: 'offer-3',
-    offerTitle: '3 علب + علبة رابعة مجاناً',
-    quantity: 4,
-    totalAmount: 399,
+    offerTitle: '3 علب (300ml)',
+    quantity: 3,
+    totalAmount: 130,
     status: 'confirmed',
     notes: 'تأكيد عبر الواتساب تم بنجاح',
     createdAt: '2026-10-05T18:45:00',
@@ -275,7 +270,7 @@ export const INITIAL_ORDERS: Order[] = [
   },
   {
     id: 'ord-1004',
-    orderNumber: 'SNB-1092',
+    orderNumber: 'MRC-1092',
     customerName: 'خديجة المرابط',
     phone: '0654890123',
     city: 'مراكش (Marrakech)',
@@ -283,7 +278,7 @@ export const INITIAL_ORDERS: Order[] = [
     offerId: 'offer-1',
     offerTitle: 'علبة واحدة (100ml)',
     quantity: 1,
-    totalAmount: 199,
+    totalAmount: 70,
     status: 'new',
     notes: '',
     createdAt: '2026-10-06T08:20:00',
@@ -291,15 +286,15 @@ export const INITIAL_ORDERS: Order[] = [
   },
   {
     id: 'ord-1005',
-    orderNumber: 'SNB-1093',
+    orderNumber: 'MRC-1093',
     customerName: 'العربي التازي',
     phone: '0668903412',
     city: 'أكادير (Agadir)',
     address: 'حي الهدى، قرب صيدلية الرحمة',
     offerId: 'offer-2',
-    offerTitle: '2 علب + هدية مجانية',
+    offerTitle: 'علبتان (200ml)',
     quantity: 2,
-    totalAmount: 299,
+    totalAmount: 100,
     status: 'new',
     notes: 'زبون دائم',
     createdAt: '2026-10-06T09:40:00',
@@ -313,7 +308,7 @@ export const INITIAL_REVIEWS: CustomerReview[] = [
     name: 'الحاج بوشعيب المنصوري',
     city: 'الدار البيضاء',
     rating: 5,
-    comment: 'صراحة دهن سنام الجمل سانامبيو غير ليا حياتي. كنت كنعاني من ألم حاد في الركبة ومكنقدرش نصلي واقف. بعد أسبوع فقط من الاستعمال حسيت براحة كبيرة والآن الحمد لله كنتمشى بدون عكاز. منتوج أصلي وكنشكركم على سرعة التوصيل والمعاملة الطيبة.',
+    comment: 'صراحة كريم المعجزة غير ليا حياتي. كنت كنعاني من ألم حاد في الركبة ومكنقدرش نصلي واقف. بعد أسبوع فقط من الاستعمال حسيت براحة كبيرة والآن الحمد لله كنتمشى مرتاح. منتوج أصلي وكنشكركم على سرعة التوصيل والمعاملة الطيبة.',
     date: 'منذ 3 أيام',
     verified: true,
     helpfulCount: 42,
@@ -325,7 +320,7 @@ export const INITIAL_REVIEWS: CustomerReview[] = [
     name: 'أمينة بنجلون',
     city: 'الرباط',
     rating: 5,
-    comment: 'شريت باقة 2 علب للوالدة ديالي لي كتعاني من بوزلوم (السياتيك) وألم أسفل الظهر. النتيجة بانت من الأيام الأولى، الحرارة اللطيفة والزيوت الطبيعية كتهدن الألم فالحين. شكراً Sanambio.',
+    comment: 'شريت باقة 3 علب للوالدة ديالي لي كتعاني من بوزلوم (السياتيك) وألم أسفل الظهر. النتيجة بانت من الأيام الأولى، الامتصاص السريع والراحة كتبان فالحين. شكراً كريم المعجزة.',
     date: 'منذ 5 أيام',
     verified: true,
     helpfulCount: 31,
@@ -337,7 +332,7 @@ export const INITIAL_REVIEWS: CustomerReview[] = [
     name: 'عبد الرحيم الشاوي',
     city: 'مراكش',
     rating: 5,
-    comment: 'أنا رياضي وعندي دائماً تشنجات في عضلات الرقبة والكتف. هذا الدهن طبيعي 100% ومافيه حتى رائحة مزعجة، كيتشرب بسرعة والراحة ديالو فورية. كنصح به أي واحد كيعاني من تيبس المفاصل.',
+    comment: 'أنا رياضي وعندي دائماً تشنجات في عضلات الرقبة والكتف. كريم Miracle Cream خفيف وماكايخليش أثر دهني، كيتشرب بسرعة والراحة ديالو فورية. كنصح به أي واحد كيعاني من تيبس المفاصل.',
     date: 'منذ أسبوع',
     verified: true,
     helpfulCount: 19,
@@ -349,7 +344,7 @@ export const INITIAL_REVIEWS: CustomerReview[] = [
     name: 'السيدة زبيدة الوردي',
     city: 'طنجة',
     rating: 5,
-    comment: 'وصلني للمنزل في أقل من 24 ساعة، فتحت العلبة وتأكدت من الجودة عاد خلصت للموزع. منتج مضمون ورائحته أعشاب طبيعية زكية. شكراً جزيلاً لكم على المصداقية.',
+    comment: 'وصلني للمنزل في أقل من 24 ساعة، فتحت العلبة وتأكدت من الجودة عاد خلصت للموزع. منتج مضمون ومريح بزاف للمفاصل. شكراً جزيلاً لكم على المصداقية.',
     date: 'منذ أسبوعين',
     verified: true,
     helpfulCount: 26,
@@ -365,22 +360,22 @@ export const PAIN_AREAS: PainPoint[] = [
     id: 'knee',
     name: 'خشونة وألم الركبة',
     title: 'تخفيف احتكاك الغضاريف والتهاب المفصل',
-    description: 'يغذي الأنسجة المحيطة بركبة الساق ويزيد من إفراز السائل الزلالي المرن الذي يمنع التآكل والخشونة.',
+    description: 'يساعد كريم المعجزة على تهدئة المنطقة المحيطة بالركبة واستعادة مرونة الحركة وتخفيف الشعور بالتيبس أثناء المشي أو الصلاة.',
     symptoms: ['صعوبة في ثني الركبة', 'صوت طقطقة عند المشي أو صعود الدرج', 'انتفاخ وألم شديد أثناء الصلاة'],
-    howItHelps: 'تغلغل عميق للأحماض الدهنية الأساسية (أوميغا 3 و 6 و 9) لتهدئة الغشاء الزلالي وتسكين الألم الموضعي.',
+    howItHelps: 'تغلغل سريع لتركيبة كريم المعجزة العشبية المركزة لتهدئة المفصل ومنح إحساس فوري بالدفء والراحة.',
     reliefTime: 'إحساس بالراحة خلال 15 دقيقة وتحسن ملحوظ في الحركة خلال 5 أيام.',
     iconName: 'Activity',
     imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg',
-    diagramTitle: 'تشريح مفصل الركبة: تزييت الغضروف وتعويض السائل الزلالي لمنع الاحتكاك والتآكل'
+    diagramTitle: 'تشريح مفصل الركبة: تهدئة الاحتكاك ودعم مرونة المفصل مع كريم المعجزة'
   },
   {
     id: 'spine',
     name: 'أسفل الظهر والعمود الفقري',
     title: 'علاج التشنجات العضلية والضغط الفقري',
-    description: 'يرخي الأوتار المشدودة حول الفقرات القطنية ويقلل من الضغط الحاصل على الأعصاب.',
+    description: 'يرخي الأوتار والعضلات المشدودة حول الفقرات القطنية ويخفف الإحساس بالإرهاق والتوتر في أسفل الظهر.',
     symptoms: ['ألم ممتد عند الوقوف أو الجلوس طويلاً', 'تيبس الصباح وصعوبة الاستقامة', 'تشنج العضلات الظهرية'],
-    howItHelps: 'تأثير حراري طبيعي ينشط الدورة الدموية الدقيقة في عضلات الظهر ويخفف احتقان الفقرات.',
-    reliefTime: 'تراجع حدة التشنج بعد أول تدليك بالدهن الدافئ.',
+    howItHelps: 'تدليك موضعي سريع الامتصاص ينشط الدورة الدموية الدقيقة في عضلات الظهر ويخفف التوتر.',
+    reliefTime: 'تراجع حدة التشنج بعد أول تدليك بكريم المعجزة.',
     iconName: 'ShieldAlert',
     imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/spine_lumbar.jpg',
     diagramTitle: 'تشريح الفقرات القطنية L1-L5: إزالة تشنج عضلات الظهر وتخفيف الضغط على الأقراص الفقرية'
@@ -389,9 +384,9 @@ export const PAIN_AREAS: PainPoint[] = [
     id: 'sciatica',
     name: 'عرق النسا / بوزلوم (السياتيك)',
     title: 'تسكين وخز العصب الوركي وتنميل الساق',
-    description: 'يساعد في تهدئة الالتهاب الحاد المحيط بالعصب الوركي الممتد من أسفل الظهر إلى القدم.',
+    description: 'يساعد في تهدئة الإحساس بالألم والشد المحيط بالعصب الوركي الممتد من أسفل الظهر إلى القدم.',
     symptoms: ['ألم حارق يمتد على طول الفخذ والساق', 'تنميل وخدر في القدم وأصابعها', 'صعوبة في النوم والراحة'],
-    howItHelps: 'مضادات الالتهاب الطبيعية في شحم السنام تخترق حتى عمق الأنسجة العصبية لتقليل التوتر.',
+    howItHelps: 'تركيبة عشبية مركزة تمنح دفئاً وتهدئة موضعية عميقة للمساعدة على استرخاء الأنسجة المشدودة.',
     reliefTime: 'تهدئة سريعة للنوبات الحادة وتحسن مستمر مع التدليك اليومي.',
     iconName: 'Zap',
     imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/sciatica_nerve.jpg',
@@ -401,9 +396,9 @@ export const PAIN_AREAS: PainPoint[] = [
     id: 'neck',
     name: 'الرقبة والأكتاف',
     title: 'إزالة تيبس الرقبة والصداع التوتري',
-    description: 'يعالج التقلصات الناتجة عن الجلوس الطويل أمام الشاشات أو القيادة والبرد.',
+    description: 'يخفف التقلصات الناتجة عن الجلوس الطويل أمام الشاشات أو القيادة والبرد.',
     symptoms: ['صعوبة الالتفات يميناً ويساراً', 'ثقل مستمر فوق الكتفين', 'صداع ناتج عن شد عضلات العنق'],
-    howItHelps: 'يرخي الألياف العضلية المشدودة ويمنح إحساساً فورياً بالخفة والاسترخاء.',
+    howItHelps: 'يرخي الألياف العضلية المشدودة ويمنح إحساساً فورياً بالخفة والاسترخاء بدون أثر دهني.',
     reliefTime: 'مرونة ملحوظة في حركة الرقبة بعد التدليك المباشر.',
     iconName: 'HeartPulse',
     imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/neck_shoulder.jpg',
@@ -412,13 +407,13 @@ export const PAIN_AREAS: PainPoint[] = [
   {
     id: 'joints',
     name: 'الروماتيزم ومفاصل اليدين والقدمين',
-    title: 'مكافحة التهاب المفاصل الروماتويدي',
-    description: 'تركيبة غنية بالمعادن والعناصر المغذية التي تحمي المفاصل الصغيرة من التورم والألم البارد.',
+    title: 'تخفيف تيبس وآلام المفاصل الصغيرة',
+    description: 'مثالي لراحة مفاصل اليدين والأصابع والمرفقين والقدمين وتقليل الشعور بالتصلب الناتج عن البرد والمجهود.',
     symptoms: ['ألم في أصابع اليدين وتيبس المعصم', 'حساسية شديدة للبرد والرطوبة', 'صعوبة الإمساك بالأشياء'],
-    howItHelps: 'تكوين طبقة حماية عازلة تدفئ المفصل وتغذيه بالزيوت الطبيعية المعالجة.',
-    reliefTime: 'استعادة قوة القبضة وسهولة حركة الأصابع بشكل طبيعي.',
+    howItHelps: 'امتصاص سريع يدفئ المفصل ويمنح مرونة وراحة تدوم طوال اليوم.',
+    reliefTime: 'استعادة سهولة حركة الأصابع والمرفقين بشكل مريح.',
     iconName: 'Sparkles',
     imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/hand_joints_rheumatism.jpg',
-    diagramTitle: 'تشريح مفاصل اليدين والأصابع: طرد البرودة والرطوبة وتهدئة تورم وتصلب المفاصل'
+    diagramTitle: 'تشريح مفاصل اليدين والأصابع: تهدئة تصلب وإرهاق المفاصل الصغيرة واستعادة المرونة'
   }
 ];

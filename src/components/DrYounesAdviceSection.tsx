@@ -52,10 +52,10 @@ export const DrYounesAdviceSection: React.FC = () => {
             <span>نصائح طبية موثوقة</span>
           </div>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 mb-1.5">
-            رأي الأطباء والمختصين في دهن السنام
+            رأي المختصين في كريم المعجزة للمفاصل والعضلات
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
-            كيف يعمل الدهن الطبيعي على إعادة المرونة للغضاريف
+            كيف يساعد التدليك الموضعي بكريم Miracle Cream على راحة الركبتين والظهر والرقبة
           </p>
         </div>
 
@@ -94,7 +94,7 @@ export const DrYounesAdviceSection: React.FC = () => {
                   <div className="relative w-full h-full">
                     <img
                       src={posterUrl}
-                      alt="غلاف فيديو نصائح الدكتور حول دهن سنام الجمل للمفاصل"
+                      alt="غلاف فيديو نصائح الدكتور حول كريم المعجزة للمفاصل والعضلات"
                       width={640}
                       height={360}
                       loading="lazy"
@@ -118,7 +118,7 @@ export const DrYounesAdviceSection: React.FC = () => {
                         <Play className="w-7 h-7 fill-white translate-x-0.5" />
                       </button>
                       <span className="text-white font-black text-sm sm:text-base drop-shadow-md">
-                        شاهد نصائح الدكتور حول دهن المفاصل
+                        شاهد نصائح الدكتور حول راحة المفاصل والعضلات
                       </span>
                       <span className="text-amber-300 text-xs font-semibold mt-0.5">
                         اضغط للمشاهدة الآن ({parsed.platformLabel})
@@ -172,7 +172,7 @@ export const DrYounesAdviceSection: React.FC = () => {
                           <Play className="w-7 h-7 fill-white translate-x-0.5" />
                         </button>
                         <span className="text-white font-black text-sm sm:text-base drop-shadow-md">
-                          شاهد نصائح الدكتور حول دهن المفاصل
+                          شاهد نصائح الدكتور حول راحة المفاصل والعضلات
                         </span>
                         <span className="text-slate-200 text-xs mt-0.5">
                           بالدارجة المغربية · 60 ثانية

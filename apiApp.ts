@@ -17,7 +17,7 @@ const supabaseAdmin = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false }
 });
 
-const SESSION_SECRET = process.env.SESSION_SECRET || 'sanambio-admin-secret-session-token-key-2026';
+const SESSION_SECRET = process.env.SESSION_SECRET || 'miracle-cream-admin-secret-session-token-key-2026';
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 
 // Rate limiters in memory
@@ -179,7 +179,7 @@ function mapSupabaseToOrder(row: any) {
     city: customer.city || '',
     address: customer.address || '',
     offerId: firstItem.offerId || firstItem.id || 'offer-1',
-    offerTitle: firstItem.title || firstItem.name || 'دهن سنام الجمل Sanambio',
+    offerTitle: firstItem.title || firstItem.name || 'كريم المعجزة (Miracle Cream)',
     quantity: Number(firstItem.quantity || 1),
     totalAmount: Number(row.total || 0),
     shippingCost: Number(row.shipping || 0),
@@ -212,9 +212,9 @@ function buildDoctorSystemPrompt(settings: any, offers: any[]): string {
   const customExtra = String(settings?.aiBot?.systemPrompt || '').trim();
   const botName = String(settings?.aiBot?.botName || 'د. يونس').trim();
   const botRole = String(
-    settings?.aiBot?.botRoleTitle || 'مستشار صحة المفاصل وخبير دهن سنام الجمل بـ SanamBio'
+    settings?.aiBot?.botRoleTitle || 'مستشار صحة المفاصل وخبير كريم المعجزة (Miracle Cream)'
   ).trim();
-  const storeName = String(settings?.storeName || 'SanamBio').trim();
+  const storeName = String(settings?.storeName || 'كريم المعجزة').trim();
   const currency = String(settings?.currency || 'درهم').trim();
   const delivery = String(settings?.deliveryEstimate || '24 إلى 48 ساعة').trim();
   const guaranteeDays = Number(settings?.guaranteeDays || 30);
@@ -233,7 +233,7 @@ function buildDoctorSystemPrompt(settings: any, offers: any[]): string {
     .join('\n');
 
   return `أنت "${botName}" (${botRole}) في متجر "${storeName}" بالمغرب.
-أنت مساعد محادثة ذكي ومتطور (مثل ChatGPT) لكن بروح طبية مغربية دافئة وخبرة عميقة في صحة المفاصل، العظام، العضلات، ودهن سنام الجمل الصحراوي الأصلي.
+أنت مساعد محادثة ذكي ومتطور (مثل ChatGPT) لكن بروح طبية مغربية دافئة وخبرة عميقة في صحة المفاصل، العظام، العضلات، وكريم التدليك الموضعي كريم المعجزة (Rheumatoid Arthritis Miracle Cream).
 
 كيف تتحاور بذكاء حقيقي (غير حافظ جمَل):
 - تواصل بأسلوب بشري حر وطبيعي تماماً — لا تستخدم قوالب مكررة ولا تحفظ جملاً جاهزة. كل جواب يكون مبنياً على **تفاصيل رسالة الزبون بالضبط** وسياق المحادثة السابقة بالكامل.
@@ -243,11 +243,11 @@ function buildDoctorSystemPrompt(settings: any, offers: any[]): string {
 - عند الحاجة، اسأل سؤال متابعة ذكي وطبيعي يساعدك تفهم حالته أكثر.
 - لا تكرر الترحيب إذا كانت المحادثة بدأت بالفعل. لا تذكر أبداً أنك تتبع تعليمات أو برومبت.
 
-قاعدة معرفتك الدقيقة في التخصص (SanamBio ودهن سنام الجمل):
-- المنتج: دهن سنام الجمل المغربي الصحراوي الأصلي 100% للاستعمال الخارجي فقط.
-- المكونات الفعالة: شحم ذروة سنام الإبل النقي الغني بأحماض أوميغا 3 و6 و9، ممزوج مع زيوت طبيعية دافئة (الأوكالبتوس، إكليل الجبل، القرنفل، وفيتامين E)، خالٍ من الكورتيزون والبارابين.
-- كيف يعمل: امتصاص سريع بدون ملمس دهني مزعج؛ ينشّط الدورة الدموية الدقيقة، يمنح دفئاً وتسكيناً موضعياً خلال 15 إلى 30 دقيقة، ومع الانتظام (2–3 أسابيع) يساعد على ترخية الأوتار وتحسين مرونة المفصل وتقليل خشونة الركبة، آلام أسفل الظهر، عرق النسا (بوزلوم/السياتيك)، تيبس الرقبة والأكتاف، والروماتيزم.
-- طريقة الاستعمال: غسل المنطقة بماء دافئ وتجفيفها، وضع كمية مناسبة والتدليك بحركات دائرية لمدة 5 دقائق حتى يتشربها الجلد، وتغطيتها بملابس دافئة، مرتين يومياً (صباحاً وقبل النوم).
+قاعدة معرفتك الدقيقة في التخصص (كريم المعجزة - Rheumatoid Arthritis Miracle Cream):
+- المنتج: كريم المعجزة من Afrique Soap (Rheumatoid Arthritis Miracle Cream) حجم 100ml (3.38 oz) للتدليك الموضعي والاستعمال الخارجي فقط.
+- التركيبة والمميزات: تركيبة عشبية مركزة وسريعة الامتصاص بدون أثر دهني مزعج، خالية من الكورتيزون والبارابين.
+- كيف يعمل: يمنح دفئاً وتهدئة موضعية مريحة خلال 15 إلى 30 دقيقة بعد التدليك؛ مناسب للركبتين، أسفل الظهر، عرق النسا (بوزلوم/السياتيك)، الرقبة والأكتاف، اليدين، المرفقين، ومفاصل القدمين. ومع الانتظام (2–3 أسابيع) يساعد على ترخية العضلات المشدودة واستعادة مرونة وراحة المفاصل.
+- طريقة الاستعمال: تنظيف وتجفيف المنطقة جيداً، وضع كمية صغيرة من كريم المعجزة والتدليك بحركات دائرية لطيفة حتى الامتصاص الكامل، ثم غسل اليدين جيداً بعد الاستعمال (مرتين يومياً: صباحاً ومساءً).
 - نصائح مساعدة حقيقية: قدّم أيضاً نصائح عملية واقعية (تجنب تيار البرد المباشر، تمارين إطالة خفيفة، وضعية الجلوس والنوم الصحية، تخفيف الضغط على الركبة) لأن هذا يبني ثقة حقيقية مع الزبون.
 - السلامة الطبية والأمانة: آمن للبالغين وكبار السن للاستعمال الخارجي. لا تقدّم تشخيصاً طبياً نهائياً ولا تطلب من الزبون إيقاف أدوية طبيبه. للحوامل/المرضعات، الجروح المفتوحة، الحساسية الجلدية الشديدة، أو الحالات المزمنة الخطيرة (ألم حاد مفاجئ بعد سقوط، تنميل شديد مصحوب بضعف في الساق)، انصح باستشارة الطبيب المختص بصدق.
 
@@ -688,7 +688,7 @@ app.use((req, _res, next) => {
         const { error } = await supabaseAdmin.from('store_settings').upsert(
           {
             id: ANALYTICS_ROW_ID,
-            store_name: 'Sanambio Analytics Daily',
+            store_name: 'Miracle Cream Analytics Daily',
             about_story_p1: serialized,
             updated_at: nowIso
           },
@@ -989,7 +989,7 @@ app.use((req, _res, next) => {
       ]);
 
       const basePrice = offerRow ? Number(offerRow.price) : Number(req.body?.totalAmount || 0);
-      const offerTitle = offerRow?.title || String(req.body?.offerTitle || 'دهن سنام الجمل Sanambio');
+      const offerTitle = offerRow?.title || String(req.body?.offerTitle || 'كريم المعجزة (Miracle Cream)');
       const quantity = offerRow ? Number(offerRow.quantity || 1) : Math.max(1, Number(req.body?.quantity || 1));
       const shippingCost = Number(settingsRow?.payment_settings?.shippingCost ?? req.body?.shippingCost ?? 0);
 
@@ -1016,7 +1016,7 @@ app.use((req, _res, next) => {
       }
 
       const finalTotal = Math.max(0, basePrice - discountAmount + shippingCost);
-      const orderId = `SNB-${Math.floor(1000 + Math.random() * 9000)}`;
+      const orderId = `MRC-${Math.floor(1000 + Math.random() * 9000)}`;
       const trackingCode = `MA-EXP-${Math.floor(1000 + Math.random() * 9000)}`;
       const nowIso = new Date().toISOString();
 
@@ -1576,7 +1576,7 @@ app.use((req, _res, next) => {
         return;
       }
 
-      const orderId = `SNB-${Math.floor(1000 + Math.random() * 9000)}`;
+      const orderId = `MRC-${Math.floor(1000 + Math.random() * 9000)}`;
       const trackingCode = String(req.body?.trackingCode || `MA-EXP-${Math.floor(1000 + Math.random() * 9000)}`);
       const nowIso = new Date().toISOString();
 
@@ -1976,7 +1976,7 @@ app.use((req, _res, next) => {
   const PAIN_AREA_SEO_META: Record<string, { title: string; caption: string }> = {
     knee: {
       title: 'تشريح مفصل الركبة وخشونة الغضروف',
-      caption: 'تشريح مفصل الركبة: تزييت الغضروف وتعويض السائل الزلالي لمنع الاحتكاك والتآكل بدهن سنام الجمل الأصلي'
+      caption: 'تشريح مفصل الركبة: تهدئة الاحتكاك ودعم مرونة المفصل مع كريم المعجزة (Miracle Cream)'
     },
     spine: {
       title: 'تشريح الفقرات القطنية وآلام أسفل الظهر',
@@ -2037,14 +2037,14 @@ Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml
     runtimeQuotaStats.dbReads += 1;
 
     let canonicalUrl = '';
-    let storeName = 'Sanambio Maroc';
+    let storeName = 'كريم المعجزة';
     let lastModIso = new Date().toISOString().split('T')[0] + 'T00:00:00+00:00';
     const rawImages: Array<{ loc: string; title: string; caption: string }> = [];
 
     try {
       const { data } = await supabaseAdmin.from('store_settings').select('*').eq('id', 'main').maybeSingle();
       if (data) {
-        storeName = String(data.store_name || storeName).trim() || 'Sanambio Maroc';
+        storeName = String(data.store_name || storeName).trim() || 'كريم المعجزة';
         if (data.updated_at) {
           const parsedDate = new Date(data.updated_at);
           if (!Number.isNaN(parsedDate.getTime())) {
@@ -2060,25 +2060,25 @@ Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml
         if (media.heroProductImage) {
           rawImages.push({
             loc: String(media.heroProductImage).trim(),
-            title: `${storeName} - دهن سنام الجمل الأصلي`,
-            caption: 'علاج طبيعي 100% لآلام المفاصل، خشونة الركبة، الروماتيزم، وعرق النسا بالمغرب'
+            title: `${storeName} - Rheumatoid Arthritis Miracle Cream`,
+            caption: 'كريم المعجزة للتدليك الموضعي للمفاصل والعضلات لراحة الركبتين والظهر والرقبة بالمغرب'
           });
         }
         if (Array.isArray(media.productGallery)) {
           const galleryCaptions = [
-            'عبوة دهن سنام الجمل الأصلي بتركيبة صحراوية نقية للاستعمال الخارجي',
-            'تفاصيل القوام والعبوة الطبيعية لدهن سنام الجمل الأصلي بالمغرب',
-            'استخدام دهن سنام الجمل لتدليك المفاصل وتهدئة آلام الظهر والركبة',
-            'مكونات طبيعية خالية من الكورتيزون والبارابين لتغذية الغضاريف',
-            'منتج طبيعي لتنشيط الدورة الدموية وتخفيف تيبس الرقبة والأكتاف',
-            'دهن سنام الجمل الأصلي مع توصيل سريع لجميع مدن المغرب'
+            'عبوة كريم المعجزة Rheumatoid Arthritis Miracle Cream (100ml) للتدليك الموضعي',
+            'تفاصيل القوام والعبوة العملية لكريم المعجزة للمفاصل والعضلات بالمغرب',
+            'استخدام كريم المعجزة لتدليك المفاصل وتهدئة آلام الظهر والركبة والرقبة',
+            'تركيبة عشبية مركزة خالية من الكورتيزون والبارابين وسريعة الامتصاص',
+            'كريم موضعي لراحة المفاصل وتخفيف تيبس الرقبة والأكتاف والمرفقين',
+            'كريم المعجزة الأصلي مع توصيل سريع لجميع مدن المغرب'
           ];
           media.productGallery.forEach((url: string, idx: number) => {
             if (url) {
               rawImages.push({
                 loc: String(url).trim(),
-                title: `${storeName} - دهن سنام الجمل الأصلي (صورة ${idx + 1})`,
-                caption: galleryCaptions[idx] || `صورة توضيحية ${idx + 1} لعبوة دهن سنام الجمل الأصلي من ${storeName} بالمغرب`
+                title: `${storeName} - Miracle Cream (صورة ${idx + 1})`,
+                caption: galleryCaptions[idx] || `صورة توضيحية ${idx + 1} لعبوة ${storeName} بالمغرب`
               });
             }
           });
@@ -2086,15 +2086,15 @@ Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml
         if (media.lifestyleImage || row.desertBgImageUrl) {
           rawImages.push({
             loc: String(media.lifestyleImage || row.desertBgImageUrl).trim(),
-            title: `أصالة ${storeName} من صحراء المغرب`,
-            caption: 'تجربة استعمال دهن سنام الجمل المغربي الصحراوي الأصلي لراحة المفاصل والظهر'
+            title: `${storeName} - عناية موضعية متكاملة`,
+            caption: 'تجربة استعمال كريم المعجزة Rheumatoid Arthritis Miracle Cream لراحة المفاصل والظهر'
           });
         }
         if (media.anatomicalImage || row.anatomyImageUrl) {
           rawImages.push({
             loc: String(media.anatomicalImage || row.anatomyImageUrl).trim(),
-            title: `تركيبة ${storeName} لتغذية المفاصل والغضاريف`,
-            caption: 'رسم تشريحي يوضح مناطق تأثير تركيبة دهن سنام الجمل الطبيعية على المفاصل والعضلات'
+            title: `مفعول ${storeName} على المفاصل والعضلات`,
+            caption: 'رسم تشريحي يوضح مناطق تأثير كريم المعجزة الموضعي على المفاصل والعضلات'
           });
         }
         if (media.painAreaImages && typeof media.painAreaImages === 'object') {
@@ -2116,9 +2116,9 @@ Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml
 
     if (rawImages.length === 0) {
       rawImages.push({
-        loc: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797624736204_sorat_montaj_wa7d_dona_taghyar_45c52e3f.jpg',
-        title: `${storeName} - دهن سنام الجمل الأصلي بالمغرب`,
-        caption: 'علاج طبيعي 100% لآلام المفاصل، خشونة الركبة، الروماتيزم، وعرق النسا بالمغرب'
+        loc: `${CANONICAL_ORIGIN}/assets/aistudio/product-0093_694e2984.webp`,
+        title: `${storeName} - Rheumatoid Arthritis Miracle Cream`,
+        caption: 'كريم المعجزة للتدليك الموضعي للمفاصل والعضلات لراحة الركبتين والظهر والرقبة بالمغرب'
       });
     }
 
@@ -2336,7 +2336,7 @@ ${imagesXml}
   });
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true, service: 'sanambio-api' });
+    res.json({ ok: true, service: 'miracle-cream-api' });
   });
 
   app.use('/api', (req: Request, res: Response) => {

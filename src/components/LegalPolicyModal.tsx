@@ -83,7 +83,7 @@ export const LegalPolicyModal: React.FC<LegalPolicyModalProps> = ({
                 ضمان الرضا وسياسة الاستبدال والاسترجاع ({guaranteeDays} يوماً)
               </h4>
               <p>
-                في <strong>{settings.storeName}</strong> نلتزم بجودة وأصالة دهن سنام الجمل الطبيعي 100%. يحق لك معاينة الطرد
+                في <strong>{settings.storeName}</strong> نلتزم بجودة وأصالة كريم المعجزة (Rheumatoid Arthritis Miracle Cream) من Afrique Soap. يحق لك معاينة الطرد
                 عند الاستلام قبل أداء المبلغ للموزع.
               </p>
               <ul className="list-disc pr-5 space-y-1.5 text-xs sm:text-sm">
@@ -141,8 +141,8 @@ export const LegalPolicyModal: React.FC<LegalPolicyModalProps> = ({
             <div className="space-y-3">
               <h4 className="font-black text-slate-900 text-base">شروط الاستخدام والإرشادات الصحية</h4>
               <p>
-                دهن سنام الجمل {settings.storeName} منتج طبيعي تقليدي للاستعمال الخارجي الموضعي لتدليك المفاصل والعضلات
-                وتخفيف التوتر والتشنج.
+                {settings.storeName} (Rheumatoid Arthritis Miracle Cream) كريم موضعي للتدليك الخارجي للمفاصل والعضلات
+                لراحة الركبتين والظهر والرقبة.
               </p>
               <ul className="list-disc pr-5 space-y-1.5 text-xs sm:text-sm">
                 <li>المنتج مخصص للاستخدام الخارجي فقط ولا يُؤكل ولا يوضع على الجروح المفتوحة.</li>

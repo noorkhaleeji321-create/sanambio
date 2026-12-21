@@ -14,13 +14,13 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
         {/* Section Header */}
         <div className="text-center mb-8 p-0 mr-0 -mt-[77px]">
           <span className="text-[10px] sm:text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full uppercase">
-            المكونات والأصالة الصحراوية
+            المكونات والفعالية الموضعية
           </span>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 mt-2 mb-1.5">
-            سر تركيبة Sanambio® الطبيعية
+            سر تركيبة كريم المعجزة (Miracle Cream)
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
-            مستخلص نقي 100% يجمع بين التراث الصحراوي ومعايير الجودة الحديثة
+            تركيبة مركزة من Afrique Soap للتدليك الموضعي للمفاصل والعضلات وراحة الركبتين والظهر والرقبة
           </p>
         </div>
 
@@ -28,12 +28,12 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8">
           
           <div className="bg-[#FDFBF7] p-4 rounded-2xl border-2 border-amber-300/80 border-r-4 border-r-amber-600 shadow-xs text-right hover:border-amber-500 transition-all">
-            <div className="text-2xl mb-1.5">🐪</div>
+            <div className="text-2xl mb-1.5">🌿</div>
             <h3 className="text-xs sm:text-sm font-black text-slate-900 mb-1">
-              شحم سنام الإبل الخالص
+              مستخلصات عشبية مركزة
             </h3>
             <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed">
-              غني بأحماض أوميغا الدهنية المجددة للمفاصل والغضاريف.
+              تستهدف مواضع الإجهاد والتشنج لتهدئة المفاصل والعضلات بفعالية.
             </p>
           </div>
 
@@ -74,7 +74,7 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
           {lifestyleImg && (
             <img
               src={lifestyleImg}
-              alt="أصالة سنام الجمل الصحراوي"
+              alt="كريم المعجزة Rheumatoid Arthritis Miracle Cream"
               width={1200}
               height={300}
               referrerPolicy="no-referrer"
@@ -86,13 +86,13 @@ export const ProductBenefitsAndIngredients: React.FC = () => {
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-transparent flex flex-col justify-center p-6 sm:p-10 text-white max-w-2xl">
             <span className="text-amber-400 font-bold text-xs mb-1.5 flex items-center gap-1.5">
               <Award className="w-4 h-4" />
-              <span>جودة صحراوية أصيلة</span>
+              <span>جودة أصلية من Afrique Soap</span>
             </span>
             <h3 className="text-lg sm:text-2xl font-black mb-2 leading-tight">
-              لماذا تثق آلاف العائلات المغربية في Sanambio®؟
+              لماذا تثق آلاف العائلات المغربية في كريم المعجزة؟
             </h3>
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
-              نعتمد على أجود المصادر الصحراوية الطبيعية بدون تخفيف، لقوام فريد يمتصه الجلد بسرعة ويوفر راحة تدوم طويلاً.
+              كريم Rheumatoid Arthritis Miracle Cream مصمم بحجم 100ml بقوام خفيف وسريع الامتصاص يمنحك راحة مريحة للركبتين والظهر والرقبة بعد كل تدليك.
             </p>
             <div>
               <a

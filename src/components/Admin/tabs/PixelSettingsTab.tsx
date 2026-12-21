@@ -532,7 +532,7 @@ export const PixelSettingsTab: React.FC = () => {
             <label htmlFor="event-view" className="flex-1 cursor-pointer select-none">
               <span className="font-black text-purple-950 block">ViewContent</span>
               <span className="text-[10px] text-purple-800 leading-tight block mt-0.5">
-                تصفح تفاصيل المنتج وفوائد سنام الجمل عند فتح الصفحة.
+                تصفح تفاصيل المنتج وفوائد كريم المعجزة عند فتح الصفحة.
               </span>
             </label>
           </div>

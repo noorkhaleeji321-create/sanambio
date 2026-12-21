@@ -15,7 +15,7 @@ export const HowToUseSection: React.FC = () => {
             3 خطوات بسيطة للحصول على أفضل وأسرع نتيجة
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            لتحقيق أقصى استفادة من الخصائص العلاجية لدهن سنام الجمل Sanambio، ننصح باتباع هذه الخطوات:
+            لتحقيق أقصى استفادة من كريم المعجزة (Rheumatoid Arthritis Miracle Cream)، ننصح باتباع هذه الخطوات:
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export const HowToUseSection: React.FC = () => {
                 الخطوة الثانية: التدليك الدائري اللطيف
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                ضع كمية مناسبة بحجم حبة الحمص من دهن Sanambio، وقم بالتدليك بلطف بحركات دائرية هادئة لمدة 5 إلى 7 دقائق حتى يتشربه الجلد كلياً وتصل الحرارة للمفصل.
+                ضع كمية مناسبة من كريم المعجزة (Miracle Cream)، وقم بالتدليك بلطف بحركات دائرية هادئة لمدة 5 إلى 7 دقائق حتى يتشربه الجلد كلياً، ثم اغسل يديك جيداً بعد التدليك.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] font-bold text-emerald-700">

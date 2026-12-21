@@ -230,7 +230,7 @@ export async function apiSubmitPublicOrder(orderData: {
   }
 
   // Fallback directly to Supabase if serverless endpoint is unavailable
-  const generatedId = `SNB-${Math.floor(1000 + Math.random() * 9000)}`;
+  const generatedId = `MRC-${Math.floor(1000 + Math.random() * 9000)}`;
   const generatedTracking = `MA-EXP-${Math.floor(1000 + Math.random() * 9000)}`;
   const fallbackOrder: Order = {
     id: generatedId,
@@ -441,7 +441,7 @@ export async function apiAdminCreateOrder(token: string, payload: Partial<Order>
     city: payload.city || '',
     address: payload.address || '',
     offerId: payload.offerId || 'offer-1',
-    offerTitle: payload.offerTitle || 'دهن سنام الجمل Sanambio',
+    offerTitle: payload.offerTitle || 'كريم المعجزة (Miracle Cream)',
     quantity: Number(payload.quantity || 1),
     totalAmount: Number(payload.totalAmount || 0),
     shippingCost: Number(payload.shippingCost || 0),

@@ -5,8 +5,7 @@ import { formatWhatsAppUrl, formatPhoneCallUrl } from '../lib/contactUtils';
 import { getCachedImageUrl } from '../lib/videoUtils';
 import { trackContactEvent } from '../lib/pixelEvents';
 
-const DEFAULT_LOGO =
-  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/branding/1791456167148_653709227_122105396001285073_676431221204038800_n.jpg';
+const DEFAULT_LOGO = '/assets/aistudio/product-0093_694e2984.webp';
 
 interface HeaderProps {
   onOpenTracking?: () => void;
@@ -72,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
           <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-amber-300/80 shadow-xs bg-amber-50 shrink-0 flex items-center justify-center p-0.5 group">
             <img
               src={logoSrc}
-              alt={settings.storeName || 'Sanambio'}
+              alt={settings.storeName || 'كريم المعجزة'}
               width={40}
               height={40}
               onError={(e) => {
@@ -107,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
           <div className="min-w-0">
             <div className="flex items-center gap-1">
               <span className="text-sm sm:text-base font-black text-slate-900 leading-none truncate">
-                {settings.storeName || 'Sanambio'}
+                {settings.storeName || 'كريم المعجزة'}
                 <span className="text-amber-600">®</span>
               </span>
               <span className="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded-full shrink-0">
@@ -115,7 +114,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
               </span>
             </div>
             <span className="text-[10px] text-amber-800 font-bold block truncate mt-0.5">
-              {settings.brandTagline || 'دهن سنام الجمل الطبيعي'}
+              {settings.brandTagline || 'كريم التدليك الموضعي للمفاصل والعضلات'}
             </span>
           </div>
         </a>
@@ -140,7 +139,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTracking, onOpenAdmin }) =
           <a
             href={formatWhatsAppUrl(
               settings.whatsappNumber,
-              'السلام عليكم، بغيت نستفسر على مرهم سنام الجمل SanamBio'
+              'السلام عليكم، بغيت نستفسر على كريم المعجزة (Rheumatoid Arthritis Miracle Cream)'
             )}
             target="_blank"
             rel="noopener noreferrer"

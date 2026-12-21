@@ -30,7 +30,7 @@ export function mapSupabaseToOrder(row: any): Order {
     city: customer.city || '',
     address: customer.address || '',
     offerId: firstItem.offerId || firstItem.id || 'offer-1',
-    offerTitle: firstItem.title || firstItem.name || 'دهن سنام الجمل Sanambio',
+    offerTitle: firstItem.title || firstItem.name || 'كريم المعجزة (Miracle Cream)',
     quantity: Number(firstItem.quantity || 1),
     totalAmount: Number(row.total || 0),
     shippingCost: Number(row.shipping || 0),
@@ -332,9 +332,9 @@ export async function fetchSettingsFromSupabase(defaultSettings: StoreSettings):
     let data: any = null;
     let error: any = null;
 
-    if (typeof window !== 'undefined' && (window as any).__SANAMBIO_LIVE_ROW_PROMISE__) {
-      const earlyPromise = (window as any).__SANAMBIO_LIVE_ROW_PROMISE__;
-      (window as any).__SANAMBIO_LIVE_ROW_PROMISE__ = null;
+    if (typeof window !== 'undefined' && (window as any).__MIRACLE_CREAM_LIVE_ROW_PROMISE__) {
+      const earlyPromise = (window as any).__MIRACLE_CREAM_LIVE_ROW_PROMISE__;
+      (window as any).__MIRACLE_CREAM_LIVE_ROW_PROMISE__ = null;
       try {
         data = await earlyPromise;
       } catch {

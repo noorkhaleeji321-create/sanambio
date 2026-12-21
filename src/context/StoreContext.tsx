@@ -106,15 +106,128 @@ interface StoreContextType {
   saveAllSettingsToSupabase: (overrideSettings?: StoreSettings) => Promise<boolean>;
 }
 
-const VOTED_REVIEWS_KEY = 'sanambio_voted_reviews_v1';
+const VOTED_REVIEWS_KEY = 'miracle_cream_voted_reviews_v1';
+
+const LEGACY_BRAND_RE = /sanambio|سانامبيو|سنام\s*بيو|سنام\s*الجمل|شحم\s*سنام|سنام\s*الإبل|دهن\s*سنام/i;
+const LEGACY_IMAGE_SUBSTRINGS = [
+  '1797624736204_sorat_montaj',
+  '1797624751530_Sorat_montaj',
+  '1797624760599_Sorat_montaj',
+  '1797624773353_686536246',
+  '1797624781649_685146239',
+  '1797624792591_681522133',
+  '1797624801507_1.jpg',
+  '1797618611070_Girl_holding_product',
+  '1791456167148_653709227'
+];
+
+function isLegacyBrandText(value: unknown): boolean {
+  return typeof value === 'string' && LEGACY_BRAND_RE.test(value);
+}
+
+function isLegacyImageUrl(value: unknown): boolean {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  return LEGACY_IMAGE_SUBSTRINGS.some((sub) => value.includes(sub));
+}
+
+function cleanLegacyText(value: unknown, fallback: string): string {
+  if (typeof value !== 'string' || !value.trim() || isLegacyBrandText(value)) {
+    return fallback;
+  }
+  return value;
+}
+
+function cleanLegacyImageUrl(value: unknown, fallback: string): string {
+  if (typeof value !== 'string' || !value.trim() || isLegacyImageUrl(value)) {
+    return fallback;
+  }
+  return value;
+}
+
+function sanitizeReviewList(list: CustomerReview[]): CustomerReview[] {
+  return list.map((r) => {
+    if (!r || typeof r.comment !== 'string') return r;
+    const cleanedComment = r.comment
+      .replace(/هاد\s+دهن\s+سنام\s+الجمل/gi, 'كريم المعجزة')
+      .replace(/هاد\s+سنام\s+الجمل/gi, 'كريم المعجزة')
+      .replace(/دهن\s+سنام\s+الجمل/gi, 'كريم المعجزة')
+      .replace(/شحم\s+سنام\s+الإبل/gi, 'كريم المعجزة')
+      .replace(/سنام\s+الجمل/gi, 'كريم المعجزة')
+      .replace(/سنام\s+الإبل/gi, 'كريم المعجزة')
+      .replace(/sanambio/gi, 'كريم المعجزة')
+      .replace(/سنام\s*بيو/gi, 'كريم المعجزة')
+      .replace(/سانامبيو/gi, 'كريم المعجزة');
+    return cleanedComment === r.comment ? r : { ...r, comment: cleanedComment };
+  });
+}
 
 function sanitizeCachedSettings(raw: any): StoreSettings {
   const merged: any = { ...INITIAL_SETTINGS, ...(raw || {}) };
   delete merged.adminPin;
+
+  const fallbackLogo = INITIAL_SETTINGS.logoUrl || '/assets/aistudio/product-0093_694e2984.webp';
+
+  merged.storeName = cleanLegacyText(merged.storeName, INITIAL_SETTINGS.storeName);
+  merged.brandTagline = cleanLegacyText(merged.brandTagline, INITIAL_SETTINGS.brandTagline);
+  merged.heroHeadline = cleanLegacyText(merged.heroHeadline, INITIAL_SETTINGS.heroHeadline);
+  merged.heroSubheadline = cleanLegacyText(merged.heroSubheadline, INITIAL_SETTINGS.heroSubheadline);
+  merged.heroSocialProofText = cleanLegacyText(merged.heroSocialProofText, INITIAL_SETTINGS.heroSocialProofText || '');
+  merged.announcementText = cleanLegacyText(merged.announcementText, INITIAL_SETTINGS.announcementText);
+  merged.logoUrl = cleanLegacyImageUrl(merged.logoUrl, fallbackLogo);
+
+  if (Array.isArray(merged.faqs) && merged.faqs.some((f: any) => isLegacyBrandText(f?.q) || isLegacyBrandText(f?.a))) {
+    merged.faqs = INITIAL_SETTINGS.faqs;
+  }
+
+  if (merged.media) {
+    const m = { ...INITIAL_SETTINGS.media, ...merged.media };
+    m.logoUrl = cleanLegacyImageUrl(m.logoUrl, INITIAL_SETTINGS.media?.logoUrl || fallbackLogo);
+    m.heroProductImage = cleanLegacyImageUrl(m.heroProductImage, INITIAL_SETTINGS.media?.heroProductImage || fallbackLogo);
+    m.lifestyleImage = cleanLegacyImageUrl(m.lifestyleImage, INITIAL_SETTINGS.media?.lifestyleImage || fallbackLogo);
+    if (Array.isArray(m.productGallery)) {
+      const cleanedGallery = m.productGallery.filter((u: any) => typeof u === 'string' && u.trim().length > 0 && !isLegacyImageUrl(u));
+      m.productGallery = cleanedGallery.length > 0 ? cleanedGallery : (INITIAL_SETTINGS.media?.productGallery || []);
+    }
+    merged.media = m;
+  }
+
+  if (merged.payment) {
+    const p = { ...INITIAL_SETTINGS.payment, ...merged.payment };
+    if (isLegacyBrandText(p.bankDetails)) {
+      p.bankDetails = INITIAL_SETTINGS.payment.bankDetails;
+    }
+    merged.payment = p;
+  }
+
   if (merged.aiBot) {
     const { geminiApiKey: _drop, ...safeBot } = merged.aiBot;
-    merged.aiBot = { ...INITIAL_SETTINGS.aiBot, ...safeBot };
+    const defaultBot = INITIAL_SETTINGS.aiBot!;
+    const cleanedBot = { ...defaultBot, ...safeBot };
+    cleanedBot.botName = cleanLegacyText(cleanedBot.botName, defaultBot.botName);
+    cleanedBot.botRoleTitle = cleanLegacyText(cleanedBot.botRoleTitle, defaultBot.botRoleTitle);
+    cleanedBot.welcomeMessage = cleanLegacyText(cleanedBot.welcomeMessage, defaultBot.welcomeMessage);
+    if (
+      !Array.isArray(cleanedBot.suggestedQuestions) ||
+      cleanedBot.suggestedQuestions.length === 0 ||
+      cleanedBot.suggestedQuestions.some((q: any) => isLegacyBrandText(q))
+    ) {
+      cleanedBot.suggestedQuestions = defaultBot.suggestedQuestions;
+    }
+    merged.aiBot = cleanedBot;
   }
+
+  if (merged.seo) {
+    const defaultSeo = INITIAL_SETTINGS.seo!;
+    const cleanedSeo: any = { ...defaultSeo, ...merged.seo };
+    cleanedSeo.metaTitle = cleanLegacyText(cleanedSeo.metaTitle, defaultSeo.metaTitle || '');
+    cleanedSeo.metaDescription = cleanLegacyText(cleanedSeo.metaDescription, defaultSeo.metaDescription || '');
+    cleanedSeo.keywords = cleanLegacyText(cleanedSeo.keywords, defaultSeo.keywords || '');
+    if ('ogImageUrl' in cleanedSeo) {
+      cleanedSeo.ogImageUrl = cleanLegacyImageUrl(cleanedSeo.ogImageUrl, fallbackLogo);
+    }
+    merged.seo = cleanedSeo;
+  }
+
   return merged;
 }
 
@@ -125,6 +238,10 @@ try {
     localStorage.removeItem('sanambio_cached_settings');
     localStorage.removeItem('sanambio_cached_offers');
     localStorage.removeItem('sanambio_cached_reviews');
+    localStorage.removeItem('miracle_cream_cached_coupons');
+    localStorage.removeItem('miracle_cream_cached_settings');
+    localStorage.removeItem('miracle_cream_cached_offers');
+    localStorage.removeItem('miracle_cream_cached_reviews');
   }
 } catch {}
 
@@ -275,7 +392,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             setOffers(publicData.offers);
           }
           if (Array.isArray(publicData.reviews) && !adminTokenRef.current) {
-            setReviews(publicData.reviews);
+            setReviews(sanitizeReviewList(publicData.reviews));
           }
         }
       } catch {
@@ -296,7 +413,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             setOffers(remote.extraState.offers);
           }
           if (Array.isArray(remote.extraState?.reviews) && !adminTokenRef.current) {
-            setReviews(remote.extraState.reviews);
+            setReviews(sanitizeReviewList(remote.extraState.reviews));
           }
         }
       }
@@ -309,7 +426,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           setCoupons(adminData.coupons || []);
           setHasGeminiKey(Boolean(adminData.hasGeminiKey));
           if (Array.isArray(adminData.reviews)) {
-            setReviews(adminData.reviews);
+            setReviews(sanitizeReviewList(adminData.reviews));
           }
         }
       }

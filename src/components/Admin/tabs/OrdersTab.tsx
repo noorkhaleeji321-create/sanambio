@@ -110,7 +110,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({ onSelectInvoice, onRequest
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Sanambio_Orders_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `MiracleCream_Orders_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -352,10 +352,10 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
               </div>
               <div className="text-right flex-1 min-w-0">
                 <span className="text-xs font-bold text-slate-800 block truncate">
-                  {settings.storeName || 'Sanambio'}
+                  {settings.storeName || 'كريم المعجزة'}
                 </span>
                 <span className="text-[10px] text-slate-500 block truncate">
-                  {settings.brandTagline || 'دهن سنام الجمل الطبيعي'}
+                  {settings.brandTagline || 'كريم التدليك الموضعي للمفاصل والعضلات'}
                 </span>
               </div>
             </div>
@@ -700,7 +700,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
         {/* Desert Sourcing / Lifestyle image */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <h5 className="font-black text-slate-900 text-xs">صورة الخلفية الصحراوية (قسم الأصالة)</h5>
+            <h5 className="font-black text-slate-900 text-xs">صورة قسم المكونات والفعالية</h5>
             {isSupabaseUrl(settings.media?.lifestyleImage) ? (
               <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                 ☁️ مسار Supabase
@@ -713,7 +713,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
           <div className="h-28 rounded-xl overflow-hidden border border-amber-200 bg-slate-100 relative">
             <img
               src={formatImageUrl(settings.media?.lifestyleImage)}
-              alt="الخلفية الصحراوية"
+              alt="صورة المنتج والمكونات"
               className="w-full h-full object-cover"
             />
           </div>
@@ -743,7 +743,7 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
             ) : (
               <>
                 <Upload className="w-3.5 h-3.5 text-amber-700" />
-                <span>رفع صورة صحراوية</span>
+                <span>رفع صورة القسم</span>
               </>
             )}
             <input

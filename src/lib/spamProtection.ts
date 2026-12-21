@@ -96,7 +96,7 @@ export function validateMoroccanPhone(phone: string): PhoneValidationResult {
   };
 }
 
-const STORAGE_KEY_RECENT = 'sanambio_recent_submitted_phones_v1';
+const STORAGE_KEY_RECENT = 'miracle_cream_recent_submitted_phones_v1';
 
 interface RecentSubmitRecord {
   phone: string;

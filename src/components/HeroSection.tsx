@@ -132,7 +132,7 @@ export const HeroSection: React.FC = () => {
               <div className="relative mb-5 mx-auto max-w-sm">
                 <div className="absolute top-2.5 right-2.5 z-20 bg-amber-500 text-white font-black text-[11px] px-2.5 py-1 rounded-xl shadow-md flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{settings.storeName || 'Sanambio'}® 100ML الأصلي</span>
+                  <span>{settings.storeName || 'كريم المعجزة'}® 100ML الأصلي</span>
                 </div>
 
                 <div className="absolute -bottom-2.5 left-2 z-20 bg-slate-900/95 text-white px-2.5 py-1 rounded-xl shadow-lg text-[10px] font-bold border border-white/20 flex items-center gap-1.5">
@@ -147,7 +147,7 @@ export const HeroSection: React.FC = () => {
                         <img
                           key={img}
                           src={img}
-                          alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${idx + 1}`}
+                          alt={`صورة منتج ${settings.storeName || 'كريم المعجزة'} رقم ${idx + 1}`}
                           width={600}
                           height={600}
                           referrerPolicy="no-referrer"
@@ -236,16 +236,16 @@ export const HeroSection: React.FC = () => {
             {/* 3 Key Ingredients */}
             <div className="grid grid-cols-3 gap-2 mb-4 text-center">
               <div className="bg-white p-2.5 rounded-xl border-2 border-amber-200/90 border-r-3 border-r-amber-600 shadow-xs">
-                <span className="block text-[11px] sm:text-xs font-black text-amber-900">سنام الإبل الخالص</span>
-                <span className="text-[9px] sm:text-[10px] text-slate-600">من صحراء المغرب</span>
+                <span className="block text-[11px] sm:text-xs font-black text-amber-900">تركيبة عشبية مركزة</span>
+                <span className="text-[9px] sm:text-[10px] text-slate-600">للتدليك الموضعي</span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border-2 border-amber-200/90 border-r-3 border-r-amber-600 shadow-xs">
-                <span className="block text-[11px] sm:text-xs font-black text-amber-900">أوميغا 3 و 6 و 9</span>
-                <span className="text-[9px] sm:text-[10px] text-slate-600">تغذية عميقة للغضروف</span>
+                <span className="block text-[11px] sm:text-xs font-black text-amber-900">امتصاص سريع</span>
+                <span className="text-[9px] sm:text-[10px] text-slate-600">بدون أثر دهني</span>
               </div>
               <div className="bg-white p-2.5 rounded-xl border-2 border-amber-200/90 border-r-3 border-r-amber-600 shadow-xs">
-                <span className="block text-[11px] sm:text-xs font-black text-amber-900">طبيعي 100%</span>
-                <span className="text-[9px] sm:text-[10px] text-slate-600">بدون كيماويات</span>
+                <span className="block text-[11px] sm:text-xs font-black text-amber-900">آمن للاستعمال</span>
+                <span className="text-[9px] sm:text-[10px] text-slate-600">بدون كورتيزون</span>
               </div>
             </div>
 
@@ -330,7 +330,7 @@ export const HeroSection: React.FC = () => {
             <div className="relative mx-auto max-w-md sticky top-24">
               <div className="absolute -top-3 right-3 z-20 bg-amber-500 text-white font-black text-xs px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
-                <span>{settings.storeName || 'Sanambio'}® 100ML الأصلي</span>
+                <span>{settings.storeName || 'كريم المعجزة'}® 100ML الأصلي</span>
               </div>
 
               <div className="absolute -bottom-3 left-3 z-20 bg-slate-900/95 text-white px-3 py-1.5 rounded-xl shadow-lg text-xs font-bold border border-white/20 flex items-center gap-2">
@@ -345,7 +345,7 @@ export const HeroSection: React.FC = () => {
                       <img
                         key={img}
                         src={img}
-                        alt={`صورة منتج ${settings.storeName || 'Sanambio'} رقم ${idx + 1}`}
+                        alt={`صورة منتج ${settings.storeName || 'كريم المعجزة'} رقم ${idx + 1}`}
                         width={600}
                         height={600}
                         referrerPolicy="no-referrer"

@@ -67,7 +67,7 @@ export const PainPointsInteractive: React.FC = () => {
             أين يتركز الألم لديك؟
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
-            انقر على منطقتك لاكتشاف مفعول دهن سنام الجمل السريع
+            انقر على منطقتك لاكتشاف مفعول كريم المعجزة السريع
           </p>
         </div>
 

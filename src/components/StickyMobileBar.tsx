@@ -38,7 +38,7 @@ export const StickyMobileBar: React.FC = () => {
         {/* Action Buttons: WhatsApp & Direct Order */}
         <div className="flex items-center gap-2 flex-1 max-w-[240px] sm:max-w-[260px] justify-end">
           <a
-            href={formatWhatsAppUrl(settings.whatsappNumber, 'السلام عليكم، بغيت نستفسر على مرهم سنام الجمل SanamBio')}
+            href={formatWhatsAppUrl(settings.whatsappNumber, 'السلام عليكم، بغيت نستفسر على كريم المعجزة (Rheumatoid Arthritis Miracle Cream)')}
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWhatsAppClick}

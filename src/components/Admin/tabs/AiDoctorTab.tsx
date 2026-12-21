@@ -28,14 +28,14 @@ export const AiDoctorTab: React.FC = () => {
   const defaultBot = {
     enabled: true,
     botName: 'د. يونس — المستشار الطبي الذكي',
-    botRoleTitle: 'استشاري المفاصل وخبير SanamBio',
+    botRoleTitle: 'استشاري المفاصل وخبير كريم المعجزة',
     welcomeMessage: 'وعليكم السلام ورحمة الله وبركاته 🩺 مرحباً بك! كيف يمكنني مساعدتك اليوم؟',
     tone: 'persuasive_doctor' as const,
     suggestedQuestions: [
       'أعاني من خشونة وألم حاد في الركبة والغضروف',
       'أشعر بتنميل وألم عرق النسا (بوزلوم) في الساق',
       'أريد نصيحة الطبيب لأفضل باقة علاجية مناسبة لحالتي',
-      'هل دهن سنام الجمل آمن وطبيعي 100%؟'
+      'هل كريم المعجزة آمن للاستعمال الخارجي؟'
     ]
   };
 
@@ -171,7 +171,7 @@ export const AiDoctorTab: React.FC = () => {
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1.5 text-[11.5px] text-amber-950">
             <p className="font-black text-amber-900">خطوات تفعيل المحادثة المباشرة بالذكاء الاصطناعي على Vercel (30 ثانية):</p>
             <ol className="list-decimal list-inside space-y-1 leading-relaxed">
-              <li>افتح لوحة <strong>Vercel</strong> → مشروع <strong>sanambio</strong> → <strong>Settings</strong> → <strong>Environment Variables</strong>.</li>
+              <li>افتح لوحة <strong>Vercel</strong> → مشروع <strong>المتجر</strong> → <strong>Settings</strong> → <strong>Environment Variables</strong>.</li>
               <li>أضف متغيراً جديداً بالاسم <code className="bg-white px-1.5 py-0.5 rounded font-mono font-bold border border-amber-200 select-all" dir="ltr">GEMINI_API_KEY</code> وضع فيه مفتاحك ثم اضغط <strong>Save</strong>.</li>
               <li>من تبويب <strong>Deployments</strong> اضغط <strong>Redeploy</strong> لآخر نسخة — وبعدها اضغط زر الفحص أسفله للتأكد من التفعيل الفوري.</li>
             </ol>

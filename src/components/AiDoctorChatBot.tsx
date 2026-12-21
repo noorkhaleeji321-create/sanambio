@@ -84,7 +84,7 @@ export const AiDoctorChatBot: React.FC = () => {
   const defaultActionOfferId = primaryOffer?.id || 'offer-3';
 
   const defaultWelcomeMessage =
-    'السلام عليكم ورحمة الله وبركاته! مرحباً بك مع د. يونس، مستشارك في دهن سنام الجمل SanamBio.\n\nقولي بصراحة، فين كتحس بالألم دابا (الركبة، أسفل الظهر، بوزلوم، الرقبة، ولا اليدين) وشحال هادي وهو معاك؟ نجاوبك مباشرة ونرشدك للعرض الأنسب لحالتك.';
+    'السلام عليكم ورحمة الله وبركاته! مرحباً بك مع د. يونس، مستشارك في كريم المعجزة (Rheumatoid Arthritis Miracle Cream).\n\nقولي بصراحة، فين كتحس بالألم دابا (الركبة، أسفل الظهر، بوزلوم، الرقبة، ولا اليدين) وشحال هادي وهو معاك؟ نجاوبك مباشرة ونرشدك للعرض الأنسب لحالتك.';
 
   const defaultSuggestedQuestions = [
     'عندي ألم وخشونة في الركبة وطقطقة',
@@ -106,7 +106,7 @@ export const AiDoctorChatBot: React.FC = () => {
   const botConfig = {
     enabled: settings.aiBot?.enabled !== false,
     botName: settings.aiBot?.botName || 'د. يونس',
-    botRoleTitle: settings.aiBot?.botRoleTitle || 'مستشار صحة المفاصل وخبير SanamBio',
+    botRoleTitle: settings.aiBot?.botRoleTitle || 'مستشار صحة المفاصل وخبير كريم المعجزة',
     welcomeMessage: currentWelcome,
     suggestedQuestions:
       settings.aiBot?.suggestedQuestions && settings.aiBot.suggestedQuestions.length > 0
@@ -246,7 +246,7 @@ export const AiDoctorChatBot: React.FC = () => {
         sender: 'bot',
         text:
           botConfig.welcomeMessage ||
-          'مرحباً بك مجدداً! 🩺 كيف نقدر نعاونك اليوم بخصوص صحة المفاصل أو الاستفسار عن باقات SanamBio؟',
+          'مرحباً بك مجدداً! 🩺 كيف نقدر نعاونك اليوم بخصوص راحة المفاصل أو الاستفسار عن باقات كريم المعجزة (Miracle Cream)؟',
         timestamp: new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' }),
         actionOfferId: defaultActionOfferId,
         suggestedAction: 'order_now'
@@ -265,7 +265,7 @@ export const AiDoctorChatBot: React.FC = () => {
               trackStoreEvent('open_ai_bot');
             }}
             className="group relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-b from-emerald-600 via-teal-700 to-emerald-900 text-white rounded-2xl shadow-[0_10px_25px_rgba(5,150,105,0.45),0_4px_10px_rgba(0,0,0,0.3)] hover:shadow-[0_15px_35px_rgba(5,150,105,0.65)] border-2 border-emerald-300/70 hover:border-amber-400 transform hover:-translate-y-1 hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer p-0"
-            aria-label="استشارة فورية مع خبير سنام بيو"
+            aria-label="استشارة فورية مع خبير كريم المعجزة"
           >
             <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -378,7 +378,7 @@ export const AiDoctorChatBot: React.FC = () => {
                       <a
                         href={formatWhatsAppUrl(
                           settings.whatsappNumber,
-                          'السلام عليكم، بغيت نستفسر على مرهم سنام الجمل SanamBio'
+                          'السلام عليكم، بغيت نستفسر على كريم المعجزة (Rheumatoid Arthritis Miracle Cream)'
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -401,7 +401,7 @@ export const AiDoctorChatBot: React.FC = () => {
                         <span className="truncate">
                           {primaryOffer
                             ? `اطلب الآن: ${primaryOffer.title} (${primaryOffer.price} ${settings.currency || 'درهم'})`
-                            : `طلب ${settings.storeName || 'Sanambio'} الآن (الدفع عند الاستلام)`}
+                            : `طلب ${settings.storeName || 'كريم المعجزة'} الآن (الدفع عند الاستلام)`}
                         </span>
                         <ArrowDown className="w-3.5 h-3.5 animate-bounce shrink-0" />
                       </button>
@@ -410,7 +410,7 @@ export const AiDoctorChatBot: React.FC = () => {
                         <a
                           href={formatWhatsAppUrl(
                             settings.whatsappNumber,
-                            'السلام عليكم، بغيت نستفسر على مرهم سنام الجمل SanamBio'
+                            'السلام عليكم، بغيت نستفسر على كريم المعجزة (Rheumatoid Arthritis Miracle Cream)'
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
