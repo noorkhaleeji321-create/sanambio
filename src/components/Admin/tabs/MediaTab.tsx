@@ -780,11 +780,11 @@ export const MediaTab: React.FC<MediaTabProps> = ({ onRequestDelete }) => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
           {[
-            { id: 'knee', name: '1. خشونة وألم الركبة', defaultUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg' },
-            { id: 'spine', name: '2. أسفل الظهر والعمود الفقري', defaultUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/spine_lumbar.jpg' },
-            { id: 'sciatica', name: '3. عرق النسا / بوزلوم (السياتيك)', defaultUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/sciatica_nerve.jpg' },
-            { id: 'neck', name: '4. الرقبة والأكتاف', defaultUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/neck_shoulder.jpg' },
-            { id: 'joints', name: '5. الروماتيزم ومفاصل اليدين', defaultUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/hand_joints_rheumatism.jpg' }
+            { id: 'knee', name: '1. خشونة وألم الركبة', defaultUrl: '/images/pain_areas/knee_cartilage.webp' },
+            { id: 'spine', name: '2. أسفل الظهر والعمود الفقري', defaultUrl: '/images/pain_areas/spine_lumbar.webp' },
+            { id: 'sciatica', name: '3. عرق النسا / بوزلوم (السياتيك)', defaultUrl: '/images/pain_areas/sciatica_nerve.webp' },
+            { id: 'neck', name: '4. الرقبة والأكتاف', defaultUrl: '/images/pain_areas/neck_shoulder.webp' },
+            { id: 'joints', name: '5. الروماتيزم ومفاصل اليدين', defaultUrl: '/images/pain_areas/hand_joints_rheumatism.webp' }
           ].map((area) => {
             const currentUrl =
               settings.media?.painAreaImages?.[area.id as keyof typeof settings.media.painAreaImages] ||

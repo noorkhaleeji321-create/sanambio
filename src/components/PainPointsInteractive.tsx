@@ -8,23 +8,23 @@ import { trackStoreEvent } from '../lib/analytics';
 
 const PAIN_AREA_DEFAULT_IMAGES: Record<string, { image: string; title: string }> = {
   knee: {
-    image: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg',
+    image: '/images/pain_areas/knee_cartilage.webp',
     title: 'تشريح مفصل الركبة: تزييت الغضروف وتعويض السائل الزلالي لمنع الاحتكاك والتآكل'
   },
   spine: {
-    image: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/spine_lumbar.jpg',
+    image: '/images/pain_areas/spine_lumbar.webp',
     title: 'تشريح الفقرات القطنية L1-L5: إزالة تشنج عضلات الظهر وتخفيف الضغط على الأقراص الفقرية'
   },
   sciatica: {
-    image: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/sciatica_nerve.jpg',
+    image: '/images/pain_areas/sciatica_nerve.webp',
     title: 'تشريح مسار العصب الوركي (بوزلوم): تسكين التهاب العصب المضغوط ووقف تنميل الساق الممتد'
   },
   neck: {
-    image: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/neck_shoulder.jpg',
+    image: '/images/pain_areas/neck_shoulder.webp',
     title: 'تشريح الفقرات العنقية C1-C7 والأكتاف: فك تشنج العضلات واستعادة مرونة الرقبة'
   },
   joints: {
-    image: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/hand_joints_rheumatism.jpg',
+    image: '/images/pain_areas/hand_joints_rheumatism.webp',
     title: 'تشريح مفاصل اليدين والأصابع: طرد البرودة والرطوبة وتهدئة تورم وتصلب المفاصل'
   }
 };
@@ -46,17 +46,27 @@ export const PainPointsInteractive: React.FC = () => {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !isMediaHydrated) return;
-    PAIN_AREAS.forEach((area) => {
-      const def = PAIN_AREA_DEFAULT_IMAGES[area.id] || PAIN_AREA_DEFAULT_IMAGES.knee;
-      const override = settings.media?.painAreaImages?.[area.id] || (area.id === 'knee' ? settings.media?.anatomicalImage : undefined);
-      const url = getCachedImageUrl(override || area.imageUrl, def.image);
-      if (url) {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = url;
-      }
-    });
-  }, [isMediaHydrated, settings.media?.painAreaImages, settings.media?.anatomicalImage]);
+    const warmInactiveTabs = () => {
+      PAIN_AREAS.forEach((area) => {
+        if (area.id === selectedAreaId) return;
+        const def = PAIN_AREA_DEFAULT_IMAGES[area.id] || PAIN_AREA_DEFAULT_IMAGES.knee;
+        const override = settings.media?.painAreaImages?.[area.id] || (area.id === 'knee' ? settings.media?.anatomicalImage : undefined);
+        const url = getCachedImageUrl(override || area.imageUrl, def.image);
+        if (url) {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = url;
+        }
+      });
+    };
+    const w = window as any;
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmInactiveTabs, { timeout: 2500 });
+      return () => w.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warmInactiveTabs, 1500);
+    return () => window.clearTimeout(timer);
+  }, [isMediaHydrated, selectedAreaId, settings.media?.painAreaImages, settings.media?.anatomicalImage]);
 
   const getIcon = (name: string) => {
     switch (name) {

@@ -139,7 +139,7 @@ export async function apiFetchPublicStore(): Promise<{
         return earlyData;
       }
     }
-    const res = await fetch(`/api/store/public?_=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch('/api/store/public');
     if (!res.ok) return null;
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) return null;

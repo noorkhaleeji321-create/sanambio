@@ -72,13 +72,14 @@
     <meta name="twitter:image" content="https://www.sanambio.online/assets/aistudio/product-0093_694e2984.webp" />
     <meta name="twitter:image:alt" content="كريم المعجزة Rheumatoid Arthritis Miracle Cream" />
 
-    <!-- PRECONNECT & EARLY LIVE STORE FETCH (NO CACHE, NO WRONG DEFAULT FLASH) -->
+    <!-- PRECONNECT, LIVE HERO LCP PRELOAD & EDGE-CACHED EARLY STORE FETCH -->
     <link rel="preconnect" href="https://ecowrkizfpmcpsyzvvze.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://ecowrkizfpmcpsyzvvze.supabase.co" />
+    <link rel="preload" as="image" href="https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797893344554_uuuuudaght2222.webp" fetchpriority="high" />
     <script>
       (function () {
         try {
-          window.__PUBLIC_STORE_PROMISE__ = fetch('/api/store/public?_=' + Date.now(), { cache: 'no-store' })
+          window.__PUBLIC_STORE_PROMISE__ = fetch('/api/store/public')
             .then(function (r) { return r && r.ok ? r.json() : null; })
             .then(function (d) {
               try {
@@ -89,8 +90,6 @@
                   var urls = [];
                   if (m.heroProductImage) urls.push(m.heroProductImage);
                   if (Array.isArray(m.productGallery)) urls = urls.concat(m.productGallery);
-                  if (m.lifestyleImage) urls.push(m.lifestyleImage);
-                  if (m.doctorVideoPoster) urls.push(m.doctorVideoPoster);
                   if (m.logoUrl) urls.push(m.logoUrl);
                   urls.forEach(function (u) {
                     if (typeof u === 'string') {

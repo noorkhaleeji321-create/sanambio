@@ -153,11 +153,11 @@ export const INITIAL_SETTINGS: StoreSettings = {
     lifestyleImage: PRODUCT_MAIN_IMAGE,
     anatomicalImage: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1791459145261_7a11670f-60ae-483f-a2c0-2b396398d2cb.jpg',
     painAreaImages: {
-      knee: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg',
-      spine: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/spine_lumbar.jpg',
-      sciatica: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/sciatica_nerve.jpg',
-      neck: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/neck_shoulder.jpg',
-      joints: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/hand_joints_rheumatism.jpg'
+      knee: '/images/pain_areas/knee_cartilage.webp',
+      spine: '/images/pain_areas/spine_lumbar.webp',
+      sciatica: '/images/pain_areas/sciatica_nerve.webp',
+      neck: '/images/pain_areas/neck_shoulder.webp',
+      joints: '/images/pain_areas/hand_joints_rheumatism.webp'
     },
     doctorVideoUrl: 'https://youtu.be/9N2g35dvmCs',
     doctorVideoPoster: 'https://img.youtube.com/vi/9N2g35dvmCs/maxresdefault.jpg',
@@ -365,7 +365,7 @@ export const PAIN_AREAS: PainPoint[] = [
     howItHelps: 'تغلغل سريع لتركيبة كريم المعجزة العشبية المركزة لتهدئة المفصل ومنح إحساس فوري بالدفء والراحة.',
     reliefTime: 'إحساس بالراحة خلال 15 دقيقة وتحسن ملحوظ في الحركة خلال 5 أيام.',
     iconName: 'Activity',
-    imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg',
+    imageUrl: '/images/pain_areas/knee_cartilage.webp',
     diagramTitle: 'تشريح مفصل الركبة: تهدئة الاحتكاك ودعم مرونة المفصل مع كريم المعجزة'
   },
   {
@@ -377,7 +377,7 @@ export const PAIN_AREAS: PainPoint[] = [
     howItHelps: 'تدليك موضعي سريع الامتصاص ينشط الدورة الدموية الدقيقة في عضلات الظهر ويخفف التوتر.',
     reliefTime: 'تراجع حدة التشنج بعد أول تدليك بكريم المعجزة.',
     iconName: 'ShieldAlert',
-    imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/spine_lumbar.jpg',
+    imageUrl: '/images/pain_areas/spine_lumbar.webp',
     diagramTitle: 'تشريح الفقرات القطنية L1-L5: إزالة تشنج عضلات الظهر وتخفيف الضغط على الأقراص الفقرية'
   },
   {
@@ -389,7 +389,7 @@ export const PAIN_AREAS: PainPoint[] = [
     howItHelps: 'تركيبة عشبية مركزة تمنح دفئاً وتهدئة موضعية عميقة للمساعدة على استرخاء الأنسجة المشدودة.',
     reliefTime: 'تهدئة سريعة للنوبات الحادة وتحسن مستمر مع التدليك اليومي.',
     iconName: 'Zap',
-    imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/sciatica_nerve.jpg',
+    imageUrl: '/images/pain_areas/sciatica_nerve.webp',
     diagramTitle: 'تشريح مسار العصب الوركي (بوزلوم): تسكين التهاب العصب المضغوط ووقف تنميل الساق الممتد'
   },
   {
@@ -401,7 +401,7 @@ export const PAIN_AREAS: PainPoint[] = [
     howItHelps: 'يرخي الألياف العضلية المشدودة ويمنح إحساساً فورياً بالخفة والاسترخاء بدون أثر دهني.',
     reliefTime: 'مرونة ملحوظة في حركة الرقبة بعد التدليك المباشر.',
     iconName: 'HeartPulse',
-    imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/neck_shoulder.jpg',
+    imageUrl: '/images/pain_areas/neck_shoulder.webp',
     diagramTitle: 'تشريح الفقرات العنقية C1-C7 والأكتاف: فك تشنج العضلات واستعادة مرونة الرقبة'
   },
   {
@@ -413,7 +413,7 @@ export const PAIN_AREAS: PainPoint[] = [
     howItHelps: 'امتصاص سريع يدفئ المفصل ويمنح مرونة وراحة تدوم طوال اليوم.',
     reliefTime: 'استعادة سهولة حركة الأصابع والمرفقين بشكل مريح.',
     iconName: 'Sparkles',
-    imageUrl: 'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/hand_joints_rheumatism.jpg',
+    imageUrl: '/images/pain_areas/hand_joints_rheumatism.webp',
     diagramTitle: 'تشريح مفاصل اليدين والأصابع: تهدئة تصلب وإرهاق المفاصل الصغيرة واستعادة المرونة'
   }
 ];

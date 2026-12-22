@@ -815,9 +815,14 @@ app.use((req, _res, next) => {
   // ---------------------------------------------------
   app.get('/api/store/public', async (_req: Request, res: Response) => {
     try {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-      res.setHeader('CDN-Cache-Control', 'no-store');
-      res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=300');
+      res.setHeader('CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+      res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+      if (publicStoreCache && Date.now() < publicStoreCache.expiresAt) {
+        runtimeQuotaStats.publicStoreHits += 1;
+        res.json(publicStoreCache.payload);
+        return;
+      }
       runtimeQuotaStats.publicStoreMisses += 1;
       runtimeQuotaStats.dbReads += 3;
 
@@ -872,7 +877,7 @@ app.use((req, _res, next) => {
         reviews,
         hasGeminiKey: Boolean(process.env.GEMINI_API_KEY)
       };
-      publicStoreCache = null;
+      publicStoreCache = { payload, expiresAt: Date.now() + 30_000 };
       res.json(payload);
     } catch (err: any) {
       res.status(500).json({ error: err?.message || 'Failed to load public store data' });

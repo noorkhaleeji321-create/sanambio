@@ -28,12 +28,25 @@ export function formatImageUrl(url: string | undefined | null, fallback = ''): s
   return trimmed;
 }
 
+const LOCAL_OPTIMIZED_IMAGES: Record<string, string> = {
+  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/knee_cartilage.jpg': '/images/pain_areas/knee_cartilage.webp',
+  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/spine_lumbar.jpg': '/images/pain_areas/spine_lumbar.webp',
+  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/sciatica_nerve.jpg': '/images/pain_areas/sciatica_nerve.webp',
+  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/neck_shoulder.jpg': '/images/pain_areas/neck_shoulder.webp',
+  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/pain_areas/hand_joints_rheumatism.jpg': '/images/pain_areas/hand_joints_rheumatism.webp',
+  'https://ecowrkizfpmcpsyzvvze.supabase.co/storage/v1/object/public/store_media/images/1797884262356_product-003.webp.jpg': '/images/lifestyle_product.webp'
+};
+
 /**
- * Normalizes any image URL for direct fast loading without proxy or stale cache overrides
- * so the exact images configured in the store admin always display immediately.
+ * Normalizes any image URL for direct fast loading without proxy overrides.
+ * Maps known legacy uncompressed Supabase URLs to compressed local WebP assets;
+ * any newly uploaded image from the Admin panel passes through untouched.
  */
 export function getCachedImageUrl(url: string | undefined | null, fallback = ''): string {
-  return formatImageUrl(url, fallback);
+  const normalized = formatImageUrl(url, fallback);
+  if (!normalized) return '';
+  const cleanKey = normalized.split('?')[0];
+  return LOCAL_OPTIMIZED_IMAGES[cleanKey] || normalized;
 }
 
 /**
